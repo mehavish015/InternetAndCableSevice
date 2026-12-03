@@ -1,0 +1,6 @@
+{
+  "name": "Amar Management System (AMS)",
+  "description": "Operations management system for New Amar Cable and Internet Services — customer directory, Customer 360, monthly billing, cash & UPI receipts, dues aging, complaints, and technician field workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

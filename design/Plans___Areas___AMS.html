@@ -1,0 +1,512 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plans &amp; Areas — Amar Management System (AMS)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="14e24036d79e5f7f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#0D6E52',
+        'on-success': '#FFFFFF',
+        'success-container': '#BCFFE1',
+        'on-success-container': '#002116',
+        'warning': '#B56100',
+        'on-warning': '#060606',
+        'warning-container': '#FFEDE3',
+        'on-warning-container': '#4D2600',
+        'light-primary': '#00543D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D6E52',
+        'light-on-primary-container': '#99EDCA',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE932C',
+        'light-on-secondary-container': '#663500',
+        'light-tertiary': '#79332E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#964A44',
+        'light-on-tertiary-container': '#FFD1CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7FAF6',
+        'light-on-background': '#181D1A',
+        'light-surface': '#F7FAF6',
+        'light-surface-dim': '#D7DBD7',
+        'light-surface-bright': '#F7FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F0',
+        'light-surface-container': '#EBEFEA',
+        'light-surface-container-high': '#E5E9E5',
+        'light-surface-container-highest': '#E0E3DF',
+        'light-on-surface': '#181D1A',
+        'light-surface-variant': '#DAE5DE',
+        'light-on-surface-variant': '#3F4944',
+        'light-outline': '#6F7A73',
+        'light-outline-variant': '#BEC9C2',
+        'light-inverse-surface': '#2D312F',
+        'light-inverse-on-surface': '#EEF2ED',
+        'light-inverse-primary': '#83D7B5',
+        'dark-primary': '#83D7B5',
+        'dark-on-primary': '#003828',
+        'dark-primary-container': '#0D6E52',
+        'dark-on-primary-container': '#99EDCA',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#D97707',
+        'dark-on-secondary-container': '#3C1C00',
+        'dark-tertiary': '#FFB3AC',
+        'dark-on-tertiary': '#591B18',
+        'dark-tertiary-container': '#964A44',
+        'dark-on-tertiary-container': '#FFD1CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101412',
+        'dark-on-background': '#E0E3DF',
+        'dark-surface': '#101412',
+        'dark-surface-dim': '#101412',
+        'dark-surface-bright': '#363A37',
+        'dark-surface-container-lowest': '#0B0F0D',
+        'dark-surface-container-low': '#181D1A',
+        'dark-surface-container': '#1C211E',
+        'dark-surface-container-high': '#262B28',
+        'dark-surface-container-highest': '#313633',
+        'dark-on-surface': '#E0E3DF',
+        'dark-surface-variant': '#3F4944',
+        'dark-on-surface-variant': '#BEC9C2',
+        'dark-outline': '#88938D',
+        'dark-outline-variant': '#3F4944',
+        'dark-inverse-surface': '#E0E3DF',
+        'dark-inverse-on-surface': '#2D312F',
+        'dark-inverse-primary': '#076C50',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Outfit"', 'sans-serif'],
+        'label': ['"Outfit"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Outfit:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <aside class="w-full lg:w-[240px] lg:min-h-screen shrink-0 bg-light-surface-container-lowest border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between">
+      <div>
+        <div class="px-5 py-5 border-b border-light-outline-variant flex items-center gap-3">
+          <div class="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">router</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-md text-light-on-surface leading-tight">New Amar</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Cable &amp; Internet</p>
+          </div>
+        </div>
+        <nav aria-label="Main navigation" class="p-3 flex flex-col gap-1">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">dashboard</span><span>Dashboard</span>
+          </a>
+          <a href="../customers/Customers.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">group</span><span>Customers</span>
+          </a>
+          <a href="../billing/Billing.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">receipt</span><span>Billing</span>
+          </a>
+          <a href="../payments/Payments.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">payments</span><span>Payments</span>
+          </a>
+          <a href="../dues/Dues.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span><span>Dues</span>
+          </a>
+          <a href="../complaints/Complaints.html" class="flex items-center justify-between px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">build</span><span>Complaints</span></span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-error text-light-on-error tabular-nums font-label text-label-md">7</span>
+          </a>
+          <a href="../plans/Plans.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-sm bg-light-surface-variant text-light-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">wifi</span><span>Plans &amp; Areas</span>
+          </a>
+          <a href="../reports/Reports.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">bar_chart</span><span>Reports</span>
+          </a>
+          <a href="../settings/SettingsAudit.html" class="flex items-center gap-3 px-3 py-2.5 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-body-md">
+            <span class="material-symbols-outlined text-[20px]">settings</span><span>Settings &amp; Audit</span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-4 border-t border-light-outline-variant flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">RP</div>
+          <div class="min-w-0">
+            <p class="font-label text-label-lg text-light-on-surface">Rajesh Patil</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Owner / Admin</p>
+          </div>
+        </div>
+        <a href="../login/Login.html" aria-label="Sign out" class="w-9 h-9 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]">logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <main class="flex-1 p-6 max-w-[1360px] w-full mx-auto flex flex-col gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Plans, DEB Cable &amp; Areas</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Internet runs on Mbps speed tiers; DEB Cable combines a base pack with customer-selected channels.</p>
+          </div>
+          <button type="button" id="open-plan-modal-btn" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Create Plan
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <!-- Left 2 Columns: Internet (Mbps) + DEB Cable Plans & Channel Selector -->
+          <div class="lg:col-span-2 flex flex-col gap-6">
+            <!-- Internet (Mbps) Plans -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded overflow-hidden">
+              <div class="px-5 py-4 border-b border-light-outline-variant flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">wifi</span>
+                  <h2 class="font-headline text-headline-sm text-light-on-surface">Internet Plans (Mbps)</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Unlimited data • Monthly cycle</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">Plan Name</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">Speed</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant text-right">Monthly Price</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="internet-plans-tbody" class="divide-y divide-light-outline-variant"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- DEB Cable Base Packs -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded overflow-hidden">
+              <div class="px-5 py-4 border-b border-light-outline-variant flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">tv</span>
+                  <h2 class="font-headline text-headline-sm text-light-on-surface">DEB Cable Subscriptions</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Base pack + à-la-carte channels</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">DEB Pack</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">Included</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant text-right">Base Price</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant">Status</th>
+                      <th scope="col" class="px-5 py-3 font-label text-label-md text-light-on-surface-variant text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cable-plans-tbody" class="divide-y divide-light-outline-variant"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Interactive DEB Channel Selector -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-5 flex flex-col gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-light-outline-variant pb-3">
+                <div>
+                  <h2 class="font-headline text-headline-sm text-light-on-surface">DEB Channel Selector (Subscription Calculator)</h2>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Pick a base pack and tick the channels the customer wants to watch.</p>
+                </div>
+                <div class="px-3.5 py-2 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+                  <span class="font-label text-label-md text-light-on-surface-variant">Monthly Total: </span>
+                  <span id="calc-total" class="font-headline text-title-md text-light-primary tabular-nums">₹420/mo</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="flex items-center gap-2">
+                  <span class="font-label text-label-md text-light-on-surface">Base Pack:</span>
+                  <select id="calc-base-pack" class="min-h-[40px] rounded-sm border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 font-label text-label-md">
+                    <option value="153">DEB Basic FTA (₹153)</option>
+                    <option value="350" selected>DEB Family HD (₹350)</option>
+                    <option value="500">DEB All-in-One (₹500)</option>
+                  </select>
+                </label>
+                <span id="calc-channel-count" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">4 add-on channels selected (₹70)</span>
+              </div>
+
+              <div id="channel-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+          </div>
+
+          <!-- Area Master List -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-5 flex flex-col gap-4">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Area Master List</h2>
+            <ul id="areas-list" class="flex flex-col gap-2"></ul>
+            <form id="add-area-form" class="flex gap-2 pt-2 border-t border-light-outline-variant">
+              <input id="new-area-input" type="text" required placeholder="New area name..." class="flex-1 min-h-[40px] rounded-sm border border-light-outline-variant px-3 py-1.5 text-body-md">
+              <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md">Add</button>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Plan Modal -->
+  <div id="create-plan-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-4">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded w-full max-w-md p-6 flex flex-col gap-4">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">Create New Plan</h2>
+      <form id="create-plan-form" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Service Type *</span>
+          <select id="plan-type-select" class="min-h-[44px] rounded-sm border border-light-outline-variant px-3 py-2 text-body-md">
+            <option value="internet">Internet (Mbps)</option>
+            <option value="cable">DEB Cable Pack</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Plan Name *</span>
+          <input id="plan-name-input" type="text" required placeholder="e.g. Fiber 200 Mbps or DEB Sports Pack" class="min-h-[44px] rounded-sm border border-light-outline-variant px-3.5 py-2 text-body-md">
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label id="plan-speed-wrap" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Speed (Mbps) *</span>
+            <input id="plan-speed-input" type="number" value="200" min="10" class="min-h-[44px] rounded-sm border border-light-outline-variant px-3.5 py-2 text-body-md tabular-nums">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Monthly Price (₹) *</span>
+            <input id="plan-price-input" type="number" required value="1200" min="1" class="min-h-[44px] rounded-sm border border-light-outline-variant px-3.5 py-2 text-body-md tabular-nums">
+          </label>
+        </div>
+        <div class="flex justify-end gap-3 pt-2 border-t border-light-outline-variant">
+          <button type="button" id="cancel-plan-btn" class="min-h-[44px] px-4 py-2 rounded-sm border border-light-outline-variant font-label text-label-lg">Cancel</button>
+          <button type="submit" class="min-h-[44px] px-5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 px-4 py-3 rounded-sm bg-light-inverse-surface text-light-inverse-on-surface font-label text-label-md flex items-center gap-2">
+    <span class="material-symbols-outlined text-[18px] text-light-inverse-primary">check_circle</span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    (function () {
+      var internetPlans = [
+        { name: 'Fiber Starter', speed: '50 Mbps', price: 600, active: true },
+        { name: 'Fiber Home', speed: '100 Mbps', price: 850, active: true },
+        { name: 'Fiber Pro', speed: '200 Mbps', price: 1200, active: true }
+      ];
+      var cablePlans = [
+        { name: 'DEB Basic FTA Pack', info: '100+ Free-to-Air channels', price: 153, active: true },
+        { name: 'DEB Family HD Pack', info: 'FTA + Hindi & Marathi Entertainment', price: 350, active: true },
+        { name: 'DEB Sports & Cinema', info: 'FTA + Sports HD + Movies', price: 500, active: true }
+      ];
+      var channels = [
+        { name: 'Star Plus HD', cat: 'Entertainment', price: 19, checked: false },
+        { name: 'Sony SAB', cat: 'Entertainment', price: 19, checked: false },
+        { name: 'Colors HD', cat: 'Entertainment', price: 19, checked: false },
+        { name: 'Star Sports 1 HD', cat: 'Sports', price: 22, checked: true },
+        { name: 'Sony Ten 1', cat: 'Sports', price: 19, checked: false },
+        { name: 'Zee Marathi', cat: 'Marathi', price: 19, checked: true },
+        { name: 'Star Pravah', cat: 'Marathi', price: 19, checked: true },
+        { name: 'Discovery Channel', cat: 'Infotainment', price: 10, checked: true },
+        { name: 'Cartoon Network', cat: 'Kids', price: 10, checked: false }
+      ];
+      var areas = ['Kothrud East (164)', 'Karve Nagar (148)', 'Warje Malwadi (172)', 'Bavdhan (128)'];
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        t.classList.remove('hidden');
+        setTimeout(function () { t.classList.add('hidden'); }, 3000);
+      }
+
+      function updateCalc() {
+        var base = parseInt(document.getElementById('calc-base-pack').value, 10) || 0;
+        var selected = channels.filter(function (c) { return c.checked; });
+        var chSum = selected.reduce(function (acc, c) { return acc + c.price; }, 0);
+        document.getElementById('calc-total').textContent = '₹' + (base + chSum) + '/mo';
+        document.getElementById('calc-channel-count').textContent = selected.length + ' add-on channels selected (₹' + chSum + ')';
+      }
+
+      function render() {
+        document.getElementById('internet-plans-tbody').innerHTML = internetPlans.map(function (p, i) {
+          var badge = p.active
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Active</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Inactive</span>';
+          return '<tr class="hover:bg-light-surface-container-low">' +
+            '<td class="px-5 py-3.5 font-label text-label-lg">' + p.name + '</td>' +
+            '<td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-md text-light-primary">' + p.speed + '</span></td>' +
+            '<td class="px-5 py-3.5 text-right font-semibold tabular-nums">₹' + p.price + '</td>' +
+            '<td class="px-5 py-3.5">' + badge + '</td>' +
+            '<td class="px-5 py-3.5 text-right"><button type="button" data-toggle-inet="' + i + '" class="min-h-[36px] px-3 py-1 rounded-sm border border-light-outline-variant text-light-primary font-label text-label-md">' + (p.active ? 'Deactivate' : 'Activate') + '</button></td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('cable-plans-tbody').innerHTML = cablePlans.map(function (p, i) {
+          var badge = p.active
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Active</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Inactive</span>';
+          return '<tr class="hover:bg-light-surface-container-low">' +
+            '<td class="px-5 py-3.5 font-label text-label-lg">' + p.name + '</td>' +
+            '<td class="px-5 py-3.5 font-body text-body-md text-light-on-surface-variant">' + p.info + '</td>' +
+            '<td class="px-5 py-3.5 text-right font-semibold tabular-nums">₹' + p.price + '</td>' +
+            '<td class="px-5 py-3.5">' + badge + '</td>' +
+            '<td class="px-5 py-3.5 text-right"><button type="button" data-toggle-cable="' + i + '" class="min-h-[36px] px-3 py-1 rounded-sm border border-light-outline-variant text-light-primary font-label text-label-md">' + (p.active ? 'Deactivate' : 'Activate') + '</button></td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('channel-grid').innerHTML = channels.map(function (c, i) {
+          return '<label class="flex items-center justify-between gap-2 p-3 rounded-sm border border-light-outline-variant bg-light-surface-container-low cursor-pointer hover:bg-light-surface-container">' +
+            '<span class="flex items-center gap-2.5">' +
+              '<input type="checkbox" data-ch-idx="' + i + '" ' + (c.checked ? 'checked' : '') + ' class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary">' +
+              '<span><span class="block font-label text-label-md text-light-on-surface">' + c.name + '</span><span class="block font-body text-body-sm text-light-on-surface-variant">' + c.cat + '</span></span>' +
+            '</span>' +
+            '<span class="font-mono text-mono-md text-light-on-surface tabular-nums">₹' + c.price + '</span>' +
+          '</label>';
+        }).join('');
+
+        document.querySelectorAll('[data-ch-idx]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            channels[parseInt(cb.getAttribute('data-ch-idx'), 10)].checked = cb.checked;
+            updateCalc();
+          });
+        });
+
+        document.querySelectorAll('[data-toggle-inet]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = parseInt(btn.getAttribute('data-toggle-inet'), 10);
+            internetPlans[idx].active = !internetPlans[idx].active;
+            render();
+            showToast('Updated internet plan');
+          });
+        });
+
+        document.querySelectorAll('[data-toggle-cable]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = parseInt(btn.getAttribute('data-toggle-cable'), 10);
+            cablePlans[idx].active = !cablePlans[idx].active;
+            render();
+            showToast('Updated DEB Cable pack');
+          });
+        });
+
+        document.getElementById('areas-list').innerHTML = areas.map(function (a) {
+          return '<li class="px-3.5 py-2.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-md">' + a + '</li>';
+        }).join('');
+
+        updateCalc();
+      }
+
+      document.getElementById('calc-base-pack').addEventListener('change', updateCalc);
+
+      document.getElementById('open-plan-modal-btn').addEventListener('click', function () {
+        document.getElementById('create-plan-modal').classList.remove('hidden');
+      });
+      document.getElementById('cancel-plan-btn').addEventListener('click', function () {
+        document.getElementById('create-plan-modal').classList.add('hidden');
+      });
+      document.getElementById('plan-type-select').addEventListener('change', function (e) {
+        document.getElementById('plan-speed-wrap').classList.toggle('hidden', e.target.value !== 'internet');
+      });
+      document.getElementById('create-plan-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var type = document.getElementById('plan-type-select').value;
+        var name = document.getElementById('plan-name-input').value.trim();
+        var price = parseInt(document.getElementById('plan-price-input').value, 10) || 0;
+        if (type === 'internet') {
+          var speed = document.getElementById('plan-speed-input').value + ' Mbps';
+          internetPlans.push({ name: name, speed: speed, price: price, active: true });
+        } else {
+          cablePlans.push({ name: name, info: 'Custom DEB Cable Pack', price: price, active: true });
+        }
+        document.getElementById('create-plan-modal').classList.add('hidden');
+        e.target.reset();
+        render();
+        showToast('Created ' + name);
+      });
+
+      document.getElementById('add-area-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = document.getElementById('new-area-input').value.trim();
+        if (val) {
+          areas.push(val + ' (0)');
+          document.getElementById('new-area-input').value = '';
+          render();
+          showToast('Added area ' + val);
+        }
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

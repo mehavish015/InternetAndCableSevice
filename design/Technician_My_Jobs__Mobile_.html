@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Jobs — Technician Workspace — AMS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="14e24036d79e5f7f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#0D6E52',
+        'on-success': '#FFFFFF',
+        'success-container': '#BCFFE1',
+        'on-success-container': '#002116',
+        'warning': '#B56100',
+        'on-warning': '#060606',
+        'warning-container': '#FFEDE3',
+        'on-warning-container': '#4D2600',
+        'light-primary': '#00543D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D6E52',
+        'light-on-primary-container': '#99EDCA',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE932C',
+        'light-on-secondary-container': '#663500',
+        'light-tertiary': '#79332E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#964A44',
+        'light-on-tertiary-container': '#FFD1CD',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7FAF6',
+        'light-on-background': '#181D1A',
+        'light-surface': '#F7FAF6',
+        'light-surface-dim': '#D7DBD7',
+        'light-surface-bright': '#F7FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F0',
+        'light-surface-container': '#EBEFEA',
+        'light-surface-container-high': '#E5E9E5',
+        'light-surface-container-highest': '#E0E3DF',
+        'light-on-surface': '#181D1A',
+        'light-surface-variant': '#DAE5DE',
+        'light-on-surface-variant': '#3F4944',
+        'light-outline': '#6F7A73',
+        'light-outline-variant': '#BEC9C2',
+        'light-inverse-surface': '#2D312F',
+        'light-inverse-on-surface': '#EEF2ED',
+        'light-inverse-primary': '#83D7B5',
+        'dark-primary': '#83D7B5',
+        'dark-on-primary': '#003828',
+        'dark-primary-container': '#0D6E52',
+        'dark-on-primary-container': '#99EDCA',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#D97707',
+        'dark-on-secondary-container': '#3C1C00',
+        'dark-tertiary': '#FFB3AC',
+        'dark-on-tertiary': '#591B18',
+        'dark-tertiary-container': '#964A44',
+        'dark-on-tertiary-container': '#FFD1CD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101412',
+        'dark-on-background': '#E0E3DF',
+        'dark-surface': '#101412',
+        'dark-surface-dim': '#101412',
+        'dark-surface-bright': '#363A37',
+        'dark-surface-container-lowest': '#0B0F0D',
+        'dark-surface-container-low': '#181D1A',
+        'dark-surface-container': '#1C211E',
+        'dark-surface-container-high': '#262B28',
+        'dark-surface-container-highest': '#313633',
+        'dark-on-surface': '#E0E3DF',
+        'dark-surface-variant': '#3F4944',
+        'dark-on-surface-variant': '#BEC9C2',
+        'dark-outline': '#88938D',
+        'dark-outline-variant': '#3F4944',
+        'dark-inverse-surface': '#E0E3DF',
+        'dark-inverse-on-surface': '#2D312F',
+        'dark-inverse-primary': '#076C50',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Outfit"', 'sans-serif'],
+        'label': ['"Outfit"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Outfit:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-[420px] mx-auto flex flex-col bg-light-surface">
+    <!-- Mobile Top App Bar -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-4 py-3.5 flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-sm bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">build</span>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-sm text-light-on-surface leading-tight">My Jobs Today</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Amit Wankhede • 02/12/2026</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="job-count-pill" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-md tabular-nums">
+          3 Active
+        </span>
+        <a href="../login/Login.html" aria-label="Sign out" class="w-9 h-9 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Status Filter Chips -->
+    <div class="px-4 pt-4 pb-2 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tech-filter="all" class="tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0">All (3)</button>
+      <button type="button" data-tech-filter="Urgent" class="tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0">Urgent</button>
+      <button type="button" data-tech-filter="In Progress" class="tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0">In Progress</button>
+      <button type="button" data-tech-filter="Resolved" class="tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0">Resolved</button>
+    </div>
+
+    <!-- Assigned Job Cards -->
+    <main id="jobs-list" class="flex-1 p-4 flex flex-col gap-4"></main>
+  </div>
+
+  <!-- Resolution Note Modal -->
+  <div id="resolve-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-4">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded w-full max-w-sm p-5 flex flex-col gap-4">
+      <h2 class="font-headline text-headline-sm text-light-on-surface">Mark Job Resolved</h2>
+      <p id="resolve-ticket-id" class="font-mono text-mono-md text-light-on-surface-variant"></p>
+      <form id="resolve-form" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-on-surface">Mandatory Resolution Note *</span>
+          <textarea id="resolve-note" rows="3" required placeholder="e.g. Replaced fiber patch cord and verified -18 dBm signal." class="rounded-sm border border-light-outline-variant px-3 py-2 text-body-md"></textarea>
+        </label>
+        <div class="flex justify-end gap-2.5">
+          <button type="button" id="cancel-resolve-btn" class="min-h-[44px] px-4 py-2 rounded-sm border border-light-outline-variant font-label text-label-lg">Cancel</button>
+          <button type="submit" class="min-h-[44px] px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Save &amp; Resolve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-sm bg-light-inverse-surface text-light-inverse-on-surface font-label text-label-md flex items-center gap-2">
+    <span class="material-symbols-outlined text-[18px] text-light-inverse-primary">check_circle</span>
+    <span id="toast-msg">Updated</span>
+  </div>
+
+  <script>
+    (function () {
+      var jobs = [
+        { id: 'CMP-000118', title: 'No Internet / LOS Blinking', customer: 'Sunita Deshmukh', phone: '+919823044120', address: 'Flat 302, Sai Krupa Residency, Kothrud East', meta: 'Logged 09:15 AM • Fiber 100 Mbps', prio: 'Urgent', status: 'In Progress' },
+        { id: 'CMP-000112', title: 'Slow Speed on Wi-Fi', customer: 'Mahesh Kulkarni', phone: '+919765011234', address: '14/B, Lane 3, Karve Nagar', meta: 'Logged 30/11/2026 • Fiber 50 Mbps', prio: 'SLA >48h', status: 'Assigned' },
+        { id: 'CMP-000119', title: 'Set-Top Box No Signal', customer: 'Prakash Joshi', phone: '+919890122345', address: 'Row House 5, Warje Malwadi', meta: 'Logged 10:05 AM • Family HD Cable', prio: 'Normal', status: 'Assigned' }
+      ];
+      var activeFilter = 'all';
+      var resolvingId = null;
+
+      function showToast(msg) {
+        var t = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        t.classList.remove('hidden');
+        setTimeout(function () { t.classList.add('hidden'); }, 3000);
+      }
+
+      function render() {
+        var filtered = jobs.filter(function (j) {
+          if (activeFilter === 'all') return true;
+          if (activeFilter === 'Urgent') return j.prio !== 'Normal';
+          return j.status === activeFilter;
+        });
+
+        document.getElementById('jobs-list').innerHTML = filtered.map(function (j) {
+          var prioBadge = j.prio !== 'Normal'
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md">' + j.prio + '</span>'
+            : '';
+          var statusBadge = j.status === 'Resolved'
+            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md shrink-0">Resolved</span>'
+            : j.status === 'In Progress'
+              ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md shrink-0">In Progress</span>'
+              : '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md shrink-0">Assigned</span>';
+
+          var actionBtn = j.status === 'Assigned'
+            ? '<button type="button" data-start="' + j.id + '" class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg">Start Job</button>'
+            : j.status === 'In Progress'
+              ? '<button type="button" data-resolve="' + j.id + '" class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mark Resolved</button>'
+              : '<span class="flex-1 text-center font-label text-label-md text-light-primary">Completed</span>';
+
+          return '<article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-4 flex flex-col gap-3">' +
+            '<header class="flex items-start justify-between gap-2">' +
+              '<div><div class="flex items-center gap-2 mb-1"><span class="font-mono text-mono-md text-light-on-surface-variant">' + j.id + '</span>' + prioBadge + '</div><h2 class="font-title text-title-md text-light-on-surface">' + j.title + '</h2></div>' +
+              statusBadge +
+            '</header>' +
+            '<div class="flex flex-col gap-1.5 text-body-md text-light-on-surface-variant"><p class="font-label text-label-lg text-light-on-surface">' + j.customer + '</p><p class="font-body text-body-md">' + j.address + '</p><p class="font-body text-body-sm text-light-on-surface-variant">' + j.meta + '</p></div>' +
+            '<footer class="flex items-center gap-2.5 pt-2 border-t border-light-outline-variant">' +
+              '<a href="tel:' + j.phone + '" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>Call</a>' +
+              actionBtn +
+            '</footer>' +
+          '</article>';
+        }).join('');
+
+        document.querySelectorAll('[data-start]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-start');
+            jobs.forEach(function (x) { if (x.id === id) x.status = 'In Progress'; });
+            render();
+            showToast('Started ' + id);
+          });
+        });
+
+        document.querySelectorAll('[data-resolve]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            resolvingId = btn.getAttribute('data-resolve');
+            document.getElementById('resolve-ticket-id').textContent = resolvingId;
+            document.getElementById('resolve-modal').classList.remove('hidden');
+          });
+        });
+      }
+
+      document.querySelectorAll('.tech-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeFilter = chip.getAttribute('data-tech-filter');
+          document.querySelectorAll('.tech-chip').forEach(function (c) {
+            c.className = 'tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-md shrink-0';
+          });
+          chip.className = 'tech-chip min-h-[40px] px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0';
+          render();
+        });
+      });
+
+      document.getElementById('cancel-resolve-btn').addEventListener('click', function () {
+        document.getElementById('resolve-modal').classList.add('hidden');
+      });
+
+      document.getElementById('resolve-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        jobs.forEach(function (x) { if (x.id === resolvingId) x.status = 'Resolved'; });
+        document.getElementById('resolve-modal').classList.add('hidden');
+        document.getElementById('resolve-note').value = '';
+        render();
+        showToast('Marked ' + resolvingId + ' as Resolved');
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>
