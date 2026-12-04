@@ -142,11 +142,11 @@ export const DuesPage: React.FC = () => {
       .replace('{{upiId}}', state.settings.upiId);
   }, [targetReminderRows, reminderTemplate, state.settings]);
 
-  const handleSendReminders = (e: React.FormEvent) => {
+  const handleSendReminders = async (e: React.FormEvent) => {
     e.preventDefault();
     const ids = targetReminderRows.map((r) => r.id);
     if (ids.length === 0) return;
-    sendDuesReminders(ids, reminderTemplate);
+    await sendDuesReminders(ids, reminderTemplate);
     setReminderModalOpen(false);
     setSelectedIds([]);
   };

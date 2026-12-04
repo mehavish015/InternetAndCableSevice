@@ -127,7 +127,7 @@ export const CustomersPage: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     const cleanPhone = newPhone.replace(/\D/g, '');
@@ -146,7 +146,7 @@ export const CustomersPage: React.FC = () => {
       return;
     }
 
-    const res = addCustomer({
+    const res = await addCustomer({
       name: newName,
       phone: cleanPhone,
       altPhone: newAltPhone,
@@ -156,7 +156,12 @@ export const CustomersPage: React.FC = () => {
       internetPlanId: newInternetPlanId || undefined,
       cablePlanId: newCablePlanId || undefined,
       notes: newNotes,
+      confirmDuplicatePhone,
     });
+    if (res.duplicateWarning) {
+      setDuplicatePhoneMatch(res.error || 'Duplicate phone number found.');
+      return;
+    }
     if (!res.ok) {
       setFormError(res.error || 'Could not save customer.');
       return;
@@ -222,12 +227,12 @@ export const CustomersPage: React.FC = () => {
   const validImportRows = importRows.filter((r) => !r.error);
   const invalidImportRows = importRows.filter((r) => Boolean(r.error));
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (validImportRows.length === 0) {
       showToast('No valid rows to import', 'error');
       return;
     }
-    importCustomersCsv(validImportRows);
+    await importCustomersCsv(validImportRows);
     setShowImportModal(false);
   };
 

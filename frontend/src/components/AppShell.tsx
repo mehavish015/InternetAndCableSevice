@@ -31,6 +31,9 @@ export const AppShell: React.FC<AppShellProps> = ({
     state,
     currentUser,
     route,
+    backendMode,
+    syncing,
+    refreshData,
     navigate,
     logout,
     dashboardMetrics,
@@ -129,32 +132,57 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div
           className={`${
             mobileMenuOpen ? 'flex' : 'hidden'
-          } lg:flex p-4 border-t border-light-outline-variant items-center justify-between gap-2`}
+          } lg:flex flex-col gap-3 p-4 border-t border-light-outline-variant`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">
-              {getInitials(currentUser?.name || 'Rajesh Patil')}
-            </div>
-            <div className="min-w-0">
-              <p className="font-label text-label-lg text-light-on-surface truncate">
-                {currentUser?.name || 'Rajesh Patil'}
-              </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-                {currentUser?.roleLabel || 'Owner / Admin'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={logout}
-            aria-label="Sign out"
-            title="Sign out"
-            className="w-10 h-10 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-error transition-colors"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              logout
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+            <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  backendMode === 'live' ? 'bg-light-primary' : 'bg-light-secondary'
+                }`}
+                aria-hidden="true"
+              />
+              {backendMode === 'live' ? 'Live API • MongoDB' : 'Demo Mode (Local)'}
             </span>
-          </button>
+            {backendMode === 'live' && (
+              <button
+                type="button"
+                onClick={() => void refreshData()}
+                disabled={syncing}
+                title="Sync from backend"
+                aria-label="Sync from backend"
+                className="text-light-primary hover:underline font-label text-label-sm disabled:opacity-50"
+              >
+                {syncing ? 'Syncing...' : 'Sync'}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-light-surface-container-high text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">
+                {getInitials(currentUser?.name || 'Rajesh Patil')}
+              </div>
+              <div className="min-w-0">
+                <p className="font-label text-label-lg text-light-on-surface truncate">
+                  {currentUser?.name || 'Rajesh Patil'}
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                  {currentUser?.roleLabel || 'Owner / Admin'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              aria-label="Sign out"
+              title="Sign out"
+              className="w-10 h-10 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-error transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                logout
+              </span>
+            </button>
+          </div>
         </div>
       </aside>
 

@@ -1,5 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  API_ORIGIN,
+  ApiError,
+  type BackendHealthStatus,
+  apiRequest,
+  clearAuthSession,
+  fetchAllPages,
+  loadAuthSession,
+  probeBackendHealth,
+  saveAuthSession,
+} from '../api/client';
+import {
   SEED_AREAS,
   SEED_AUDIT_LOG,
   SEED_BILLS,
@@ -32,7 +43,7 @@ import type {
   ReminderLogEntry,
   StaffUser,
 } from '../types/ams';
-import { getCurrentISTTimestamp, getTodayISTDate } from '../utils/format';
+import { formatINR, getCurrentISTTimestamp, getTodayISTDate } from '../utils/format';
 
 export type AppRoute =
   | 'login'
@@ -47,6 +58,8 @@ export type AppRoute =
   | 'reports'
   | 'settings'
   | 'technician';
+
+export type BackendMode = 'checking' | 'live' | 'demo';
 
 interface AmsPersistedState {
   staff: StaffUser[];
@@ -89,6 +102,26 @@ function buildInitialState(): AmsPersistedState {
   };
 }
 
+function buildEmptyLiveState(): AmsPersistedState {
+  return {
+    staff: [],
+    areas: [],
+    plans: [],
+    debChannels: [],
+    customers: [],
+    bills: [],
+    payments: [],
+    complaints: [],
+    auditLog: [],
+    reminderLogs: [],
+    settings: SEED_SETTINGS,
+    nextCustomerSeq: 1,
+    nextBillSeq: 1,
+    nextReceiptSeq: 1,
+    nextComplaintSeq: 1,
+  };
+}
+
 function loadPersistedState(): AmsPersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -116,16 +149,55 @@ export interface AreaAggregate {
   efficiency: number;
 }
 
+export interface DashboardMetrics {
+  activeCustomers: number;
+  internetLines: number;
+  cableLines: number;
+  openComplaints: number;
+  slaOverdueComplaints: number;
+  totalBilled: number;
+  totalCollected: number;
+  totalPending: number;
+  collectionEfficiency: number;
+  todayCash: number;
+  todayUpi: number;
+  todayTotal: number;
+  customersWithDuesCount: number;
+  overdue30PlusAmount: number;
+}
+
 interface ToastState {
   id: number;
   message: string;
   tone: 'success' | 'error';
 }
 
+interface LoginResponseData {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  user: StaffUser;
+}
+
+interface AreaApiRow extends Area {
+  areaId?: string;
+  areaName?: string;
+  customers?: number;
+  billed?: number;
+  collected?: number;
+  pending?: number;
+  openTickets?: number;
+  slaTickets?: number;
+  efficiency?: number;
+}
+
 interface AmsContextValue {
   state: AmsPersistedState;
   currentUser: StaffUser | null;
   route: AppRoute;
+  backendMode: BackendMode;
+  backendHealth: BackendHealthStatus;
+  syncing: boolean;
   selectedCustomerId: string;
   preselectedPaymentCustomerId: string | null;
   duesAreaFilter: string;
@@ -136,31 +208,18 @@ interface AmsContextValue {
   setGlobalSearchQuery: (q: string) => void;
   setDuesAreaFilter: (area: string) => void;
   setPreselectedPaymentCustomerId: (id: string | null) => void;
+  refreshData: () => Promise<void>;
+  retryBackendConnection: () => Promise<BackendMode>;
 
   // Auth
-  login: (identifier: string, password: string) => { ok: boolean; error?: string; user?: StaffUser };
-  logout: () => void;
-  changeOwnPassword: (newPassword: string) => void;
+  login: (identifier: string, password: string) => Promise<{ ok: boolean; error?: string; user?: StaffUser }>;
+  logout: () => Promise<void>;
+  changeOwnPassword: (newPassword: string, currentPassword?: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Derived metrics
   getCustomerOutstanding: (customerId: string) => number;
   areaAggregates: AreaAggregate[];
-  dashboardMetrics: {
-    activeCustomers: number;
-    internetLines: number;
-    cableLines: number;
-    openComplaints: number;
-    slaOverdueComplaints: number;
-    totalBilled: number;
-    totalCollected: number;
-    totalPending: number;
-    collectionEfficiency: number;
-    todayCash: number;
-    todayUpi: number;
-    todayTotal: number;
-    customersWithDuesCount: number;
-    overdue30PlusAmount: number;
-  };
+  dashboardMetrics: DashboardMetrics;
 
   // Customers & Connections
   addCustomer: (input: {
@@ -173,29 +232,57 @@ interface AmsContextValue {
     internetPlanId?: string;
     cablePlanId?: string;
     notes?: string;
-  }) => { ok: boolean; customer?: Customer; error?: string };
-  updateCustomer: (customerId: string, patch: { name: string; phone: string; areaName: string; address: string; email?: string }) => void;
-  archiveCustomer: (customerId: string, reason: string) => { ok: boolean; error?: string };
-  restoreCustomer: (customerId: string) => void;
-  addCustomerNote: (customerId: string, text: string) => void;
-  addConnection: (customerId: string, input: { type: PlanType; planId: string; deviceId: string; installedAt: string; status: ConnectionStatus }) => void;
-  updateConnectionStatus: (customerId: string, connectionId: string, nextStatus: ConnectionStatus, reason?: string) => void;
-  updateCustomerDebChannels: (customerId: string, connectionId: string, channelIds: string[]) => void;
-  importCustomersCsv: (rows: Array<{ name: string; phone: string; area: string; address: string; internetPlan?: string; cablePlan?: string; openingBalance?: number }>) => { imported: number; skipped: number };
+    confirmDuplicatePhone?: boolean;
+  }) => Promise<{ ok: boolean; customer?: Customer; duplicateWarning?: boolean; error?: string }>;
+  updateCustomer: (
+    customerId: string,
+    patch: { name: string; phone: string; areaName: string; address: string; email?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  archiveCustomer: (customerId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  restoreCustomer: (customerId: string) => Promise<void>;
+  addCustomerNote: (customerId: string, text: string) => Promise<void>;
+  addConnection: (
+    customerId: string,
+    input: { type: PlanType; planId: string; deviceId: string; installedAt: string; status: ConnectionStatus }
+  ) => Promise<void>;
+  updateConnectionStatus: (
+    customerId: string,
+    connectionId: string,
+    nextStatus: ConnectionStatus,
+    reason?: string
+  ) => Promise<void>;
+  updateCustomerDebChannels: (customerId: string, connectionId: string, channelIds: string[]) => Promise<void>;
+  importCustomersCsv: (
+    rows: Array<{
+      name: string;
+      phone: string;
+      area: string;
+      address: string;
+      internetPlan?: string;
+      cablePlan?: string;
+      openingBalance?: number;
+    }>
+  ) => Promise<{ imported: number; skipped: number }>;
 
   // Plans & Areas
-  createPlan: (input: { type: PlanType; name: string; speedMbps?: number; price: number; info?: string }) => { ok: boolean; error?: string };
-  togglePlanActive: (planId: string) => void;
-  updatePlanPrice: (planId: string, newPrice: number) => void;
-  addArea: (name: string) => { ok: boolean; error?: string };
-  renameArea: (areaId: string, newName: string) => { ok: boolean; error?: string };
+  createPlan: (input: {
+    type: PlanType;
+    name: string;
+    speedMbps?: number;
+    price: number;
+    info?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  togglePlanActive: (planId: string) => Promise<void>;
+  updatePlanPrice: (planId: string, newPrice: number) => Promise<void>;
+  addArea: (name: string) => Promise<{ ok: boolean; error?: string }>;
+  renameArea: (areaId: string, newName: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Billing
-  generateDraftBills: (cycle: string) => { generated: number; existing: number; skipped: number };
-  adjustDraftBill: (billId: string, deltaAmount: number, reason: string) => void;
-  issueAllDrafts: (cycle: string) => number;
-  voidIssuedBill: (billId: string, reason: string) => { ok: boolean; error?: string };
-  extendBillDueDate: (billId: string, newDueDate: string, reason: string) => void;
+  generateDraftBills: (cycle: string) => Promise<{ generated: number; existing: number; skipped: number }>;
+  adjustDraftBill: (billId: string, deltaAmount: number, reason: string) => Promise<void>;
+  issueAllDrafts: (cycle: string) => Promise<number>;
+  voidIssuedBill: (billId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  extendBillDueDate: (billId: string, newDueDate: string, reason: string) => Promise<void>;
 
   // Payments
   recordPayment: (input: {
@@ -206,8 +293,8 @@ interface AmsContextValue {
     collectedBy: string;
     note?: string;
     confirmDuplicate?: boolean;
-  }) => { ok: boolean; duplicateWarning?: boolean; payment?: Payment; error?: string };
-  reversePayment: (paymentId: string, reason: string) => void;
+  }) => Promise<{ ok: boolean; duplicateWarning?: boolean; payment?: Payment; error?: string }>;
+  reversePayment: (paymentId: string, reason: string) => Promise<void>;
 
   // Complaints
   createComplaint: (input: {
@@ -218,26 +305,54 @@ interface AmsContextValue {
     priority: ComplaintPriority;
     channel: 'Phone' | 'WhatsApp' | 'Walk-in' | 'Portal';
     assignedTechId: string | null;
-  }) => Complaint;
-  assignComplaint: (complaintId: string, techId: string) => void;
-  updateComplaintStatus: (complaintId: string, nextStatus: ComplaintStatus, note?: string) => void;
+  }) => Promise<Complaint | null>;
+  assignComplaint: (complaintId: string, techId: string) => Promise<void>;
+  updateComplaintStatus: (complaintId: string, nextStatus: ComplaintStatus, note?: string) => Promise<void>;
 
   // Dues & Reminders
-  sendDuesReminders: (customerIds: string[], template: 'Before Due' | 'On Due Date' | 'Overdue Follow-up') => number;
+  sendDuesReminders: (
+    customerIds: string[],
+    template: 'Before Due' | 'On Due Date' | 'Overdue Follow-up'
+  ) => Promise<number>;
 
   // Settings & Staff
-  updateSettings: (patch: Partial<BusinessSettings>) => void;
-  addStaffUser: (input: { name: string; role: 'admin' | 'technician' | 'collector'; phone: string; email: string }) => { ok: boolean; tempPassword?: string; error?: string };
-  resetStaffPassword: (userId: string) => string;
-  toggleStaffActive: (userId: string) => { ok: boolean; error?: string };
-  unlockStaffUser: (userId: string) => void;
-  resetDemoData: () => void;
+  updateSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
+  addStaffUser: (input: {
+    name: string;
+    role: 'admin' | 'technician' | 'collector';
+    phone: string;
+    email: string;
+  }) => Promise<{ ok: boolean; tempPassword?: string; error?: string }>;
+  resetStaffPassword: (userId: string) => Promise<string>;
+  toggleStaffActive: (userId: string) => Promise<{ ok: boolean; error?: string }>;
+  unlockStaffUser: (userId: string) => Promise<void>;
+  resetDemoData: () => Promise<void>;
 }
 
 const AmsContext = createContext<AmsContextValue | null>(null);
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [backendMode, setBackendMode] = useState<BackendMode>('checking');
+  const [backendHealth, setBackendHealth] = useState<BackendHealthStatus>({
+    reachable: false,
+    dbConnected: false,
+    configuredBaseUrl: API_ORIGIN,
+  });
+  const [syncing, setSyncing] = useState(false);
+
   const [state, setState] = useState<AmsPersistedState>(() => loadPersistedState());
+  const [liveCurrentUser, setLiveCurrentUser] = useState<StaffUser | null>(null);
+  const [liveDashboard, setLiveDashboard] = useState<{
+    dashboardMetrics: DashboardMetrics;
+    areaAggregates: AreaAggregate[];
+  } | null>(null);
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
     try {
       const saved = localStorage.getItem(SESSION_KEY);
@@ -266,24 +381,12 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return 'login';
   });
+
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('CUS-000142');
   const [preselectedPaymentCustomerId, setPreselectedPaymentCustomerId] = useState<string | null>(null);
   const [duesAreaFilter, setDuesAreaFilter] = useState<string>('all');
   const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
   const [toast, setToast] = useState<ToastState | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore quota errors
-    }
-  }, [state]);
-
-  const currentUser = useMemo(
-    () => state.staff.find((s) => s.id === currentUserId && s.active) || null,
-    [state.staff, currentUserId]
-  );
 
   const showToast = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
     const id = Date.now();
@@ -292,6 +395,166 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setToast((prev) => (prev && prev.id === id ? null : prev));
     }, 3200);
   }, []);
+
+  const syncAllFromBackend = useCallback(
+    async (userOverride?: StaffUser | null) => {
+      const actor = userOverride ?? liveCurrentUser;
+      if (!actor) return;
+
+      setSyncing(true);
+      try {
+        if (actor.role === 'technician') {
+          const complaints = await fetchAllPages<Complaint>('/complaints', 200);
+          setState((prev) => ({
+            ...buildEmptyLiveState(),
+            settings: prev.settings,
+            complaints,
+          }));
+          setLiveDashboard(null);
+          return;
+        }
+
+        if (actor.role === 'collector') {
+          const [areasRes, plansRes, debRes, customers, bills, payments] = await Promise.all([
+            apiRequest<AreaApiRow[]>('/areas'),
+            apiRequest<Plan[]>('/plans?type=all&active=all'),
+            apiRequest<DebChannel[]>('/plans/deb-channels'),
+            fetchAllPages<Customer>('/customers', 100),
+            fetchAllPages<Bill>('/bills', 200),
+            fetchAllPages<Payment>('/payments?includeReversed=true', 200),
+          ]);
+
+          setState((prev) => ({
+            ...buildEmptyLiveState(),
+            settings: prev.settings,
+            areas: areasRes.data,
+            plans: plansRes.data,
+            debChannels: debRes.data,
+            customers,
+            bills,
+            payments,
+          }));
+          setLiveDashboard(null);
+          return;
+        }
+
+        // Admin role: sync full operational state
+        const [
+          staffRes,
+          areasRes,
+          plansRes,
+          debRes,
+          customers,
+          bills,
+          payments,
+          complaints,
+          settingsRes,
+          auditRes,
+          remindersRes,
+          dashboardRes,
+        ] = await Promise.all([
+          apiRequest<StaffUser[]>('/staff?active=all'),
+          apiRequest<AreaApiRow[]>('/areas'),
+          apiRequest<Plan[]>('/plans?type=all&active=all'),
+          apiRequest<DebChannel[]>('/plans/deb-channels'),
+          fetchAllPages<Customer>('/customers?includeArchived=true', 100),
+          fetchAllPages<Bill>('/bills', 200),
+          fetchAllPages<Payment>('/payments?includeReversed=true', 200),
+          fetchAllPages<Complaint>('/complaints', 200),
+          apiRequest<BusinessSettings>('/settings'),
+          apiRequest<AuditEntry[]>('/audit?page=1&limit=100'),
+          apiRequest<ReminderLogEntry[]>('/reminders'),
+          apiRequest<{ dashboardMetrics: DashboardMetrics; areaAggregates: AreaAggregate[] }>('/reports/dashboard'),
+        ]);
+
+        setState({
+          staff: staffRes.data,
+          areas: areasRes.data,
+          plans: plansRes.data,
+          debChannels: debRes.data,
+          customers,
+          bills,
+          payments,
+          complaints,
+          auditLog: auditRes.data,
+          reminderLogs: remindersRes.data,
+          settings: settingsRes.data,
+          nextCustomerSeq: customers.length + 1,
+          nextBillSeq: bills.length + 1,
+          nextReceiptSeq: payments.length + 1,
+          nextComplaintSeq: complaints.length + 1,
+        });
+        setLiveDashboard(dashboardRes.data);
+
+        if (customers.length > 0 && !customers.some((c) => c.id === selectedCustomerId)) {
+          setSelectedCustomerId(customers[0].id);
+        }
+      } catch (err) {
+        showToast(getErrorMessage(err, 'Failed to synchronize data from backend'), 'error');
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [liveCurrentUser, selectedCustomerId, showToast]
+  );
+
+  const initializeConnection = useCallback(async (): Promise<BackendMode> => {
+    setBackendMode('checking');
+    const health = await probeBackendHealth();
+    setBackendHealth(health);
+
+    const shouldUseLive = health.reachable || API_ORIGIN.length > 0;
+    if (!shouldUseLive) {
+      setBackendMode('demo');
+      setState(loadPersistedState());
+      setLiveCurrentUser(null);
+      setLiveDashboard(null);
+      return 'demo';
+    }
+
+    setBackendMode('live');
+    const authSession = loadAuthSession<StaffUser>();
+    if (authSession?.accessToken && health.dbConnected) {
+      try {
+        const meRes = await apiRequest<{ user: StaffUser }>('/auth/me');
+        const user = meRes.data.user;
+        setLiveCurrentUser(user);
+        saveAuthSession({ ...authSession, user });
+        setRoute((prev) => (prev === 'login' ? (user.role === 'technician' ? 'technician' : 'dashboard') : prev));
+        await syncAllFromBackend(user);
+      } catch {
+        clearAuthSession();
+        setLiveCurrentUser(null);
+        setRoute('login');
+      }
+    } else {
+      setLiveCurrentUser(null);
+      setRoute('login');
+    }
+    return 'live';
+  }, [syncAllFromBackend]);
+
+  useEffect(() => {
+    void initializeConnection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Only persist to demo localStorage when running in demo mode
+  useEffect(() => {
+    if (backendMode !== 'demo') return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore quota errors
+    }
+  }, [state, backendMode]);
+
+  const currentUser = useMemo(() => {
+    if (backendMode === 'live') {
+      return liveCurrentUser && liveCurrentUser.active ? liveCurrentUser : null;
+    }
+    return state.staff.find((s) => s.id === currentUserId && s.active) || null;
+  }, [backendMode, liveCurrentUser, state.staff, currentUserId]);
 
   const navigate = useCallback(
     (nextRoute: AppRoute, opts?: { customerId?: string; areaFilter?: string; payCustomerId?: string }) => {
@@ -320,8 +583,8 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextEntry: AuditEntry = {
       id: `AUD-${String(prev.auditLog.length + 1).padStart(3, '0')}`,
       timestamp: getCurrentISTTimestamp(),
-      user: actor.name,
-      userRole: actor.roleLabel,
+      user: actor?.name || 'System',
+      userRole: actor?.roleLabel || 'Staff',
       ...entry,
     };
     return [nextEntry, ...prev.auditLog];
@@ -329,7 +592,35 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // --- Auth ---
   const login = useCallback(
-    (identifier: string, password: string) => {
+    async (identifier: string, password: string) => {
+      if (backendMode === 'live') {
+        if (backendHealth.reachable && !backendHealth.dbConnected) {
+          return {
+            ok: false,
+            error: 'Backend server is running, but MongoDB is disconnected. Check MONGODB_URI on the server.',
+          };
+        }
+        try {
+          const res = await apiRequest<LoginResponseData>('/auth/login', {
+            method: 'POST',
+            skipAuth: true,
+            body: JSON.stringify({ identifier, password }),
+          });
+          const { accessToken, refreshToken, expiresAt, user } = res.data;
+          saveAuthSession({ accessToken, refreshToken, expiresAt, user });
+          setLiveCurrentUser(user);
+          await syncAllFromBackend(user);
+          setRoute(user.role === 'technician' ? 'technician' : 'dashboard');
+          return { ok: true, user };
+        } catch (err) {
+          return {
+            ok: false,
+            error: getErrorMessage(err, 'Invalid login details. Please check your phone/email and password.'),
+          };
+        }
+      }
+
+      // Demo mode fallback
       const cleanId = identifier.trim().toLowerCase();
       const user = state.staff.find(
         (u) => u.phone.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId
@@ -403,18 +694,61 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setRoute(user.role === 'technician' ? 'technician' : 'dashboard');
       return { ok: true, user };
     },
-    [state.staff]
+    [backendMode, backendHealth, state.staff, syncAllFromBackend]
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (backendMode === 'live') {
+      try {
+        await apiRequest('/auth/logout', { method: 'POST' });
+      } catch {
+        // ignore network errors on logout
+      }
+      clearAuthSession();
+      setLiveCurrentUser(null);
+      setLiveDashboard(null);
+      setState(buildEmptyLiveState());
+      setRoute('login');
+      return;
+    }
+
     setCurrentUserId(null);
     localStorage.removeItem(SESSION_KEY);
     setRoute('login');
-  }, []);
+  }, [backendMode]);
 
   const changeOwnPassword = useCallback(
-    (newPassword: string) => {
-      if (!currentUser) return;
+    async (newPassword: string, currentPassword?: string) => {
+      if (!currentUser) return { ok: false, error: 'Not signed in.' };
+
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ user: StaffUser }>('/auth/change-password', {
+            method: 'POST',
+            body: JSON.stringify({
+              newPassword,
+              ...(currentPassword ? { currentPassword } : {}),
+            }),
+          });
+          const updatedUser = res.data.user;
+          setLiveCurrentUser(updatedUser);
+          const session = loadAuthSession<StaffUser>();
+          if (session) saveAuthSession({ ...session, user: updatedUser });
+          showToast('Password updated successfully');
+          return { ok: true };
+        } catch (err) {
+          const msg = getErrorMessage(err, 'Could not update password.');
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+      }
+
+      if (!currentUser.mustChangePassword && currentPassword && currentUser.password !== currentPassword) {
+        const msg = 'Current password is incorrect.';
+        showToast(msg, 'error');
+        return { ok: false, error: msg };
+      }
+
       setState((prev) => ({
         ...prev,
         staff: prev.staff.map((u) =>
@@ -428,8 +762,9 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }),
       }));
       showToast('Password updated successfully');
+      return { ok: true };
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast]
   );
 
   // --- Derived Financial & Operational Reconciliation ---
@@ -442,7 +777,7 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.bills]
   );
 
-  const areaAggregates: AreaAggregate[] = useMemo(() => {
+  const computedAreaAggregates: AreaAggregate[] = useMemo(() => {
     return state.areas.map((area) => {
       const liveCustomers = state.customers.filter((c) => c.areaName === area.name && c.status !== 'Archived');
       const livePending = state.bills
@@ -482,7 +817,14 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [state.areas, state.customers, state.bills, state.payments, state.complaints, state.settings.currentCycle]);
 
-  const dashboardMetrics = useMemo(() => {
+  const areaAggregates = useMemo(() => {
+    if (backendMode === 'live' && liveDashboard?.areaAggregates) {
+      return liveDashboard.areaAggregates;
+    }
+    return computedAreaAggregates;
+  }, [backendMode, liveDashboard, computedAreaAggregates]);
+
+  const computedDashboardMetrics: DashboardMetrics = useMemo(() => {
     const activeCustomers = areaAggregates.reduce((s, a) => s + a.customers, 0);
     const totalBilled = areaAggregates.reduce((s, a) => s + a.billed, 0);
     const totalCollected = areaAggregates.reduce((s, a) => s + a.collected, 0);
@@ -508,19 +850,18 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const todayStr = getTodayISTDate();
     const todayPayments = state.payments.filter((p) => !p.reversed && p.paymentDate === todayStr);
-    // Baseline today collections prior to the two seeded 02/12 receipts (7,900 Cash + 4,750 UPI)
     const todayLiveCash = todayPayments.filter((p) => p.mode === 'Cash').reduce((s, p) => s + p.amount, 0);
     const todayLiveUpi = todayPayments.filter((p) => p.mode !== 'Cash').reduce((s, p) => s + p.amount, 0);
     const todayCash = 7900 + todayLiveCash;
     const todayUpi = 4750 + todayLiveUpi;
 
     const liveDueCustomers = state.customers.filter((c) => c.status !== 'Archived' && getCustomerOutstanding(c.id) > 0).length;
-    const customersWithDuesCount = 74 + liveDueCustomers; // 74 baseline + 4 live = 78
+    const customersWithDuesCount = 74 + liveDueCustomers;
 
     const live30Plus = state.bills
       .filter((b) => (b.status === 'Issued' || b.status === 'Partially Paid') && b.daysPastDue > 30)
       .reduce((s, b) => s + Math.max(0, b.planAmount - b.paidAmount), 0);
-    const overdue30PlusAmount = 17000 + live30Plus; // 17,000 + 600 + 850 = 18,450
+    const overdue30PlusAmount = 17000 + live30Plus;
 
     return {
       activeCustomers,
@@ -540,9 +881,16 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [areaAggregates, state.areas, state.customers, state.complaints, state.payments, state.bills, getCustomerOutstanding]);
 
+  const dashboardMetrics = useMemo(() => {
+    if (backendMode === 'live' && liveDashboard?.dashboardMetrics) {
+      return liveDashboard.dashboardMetrics;
+    }
+    return computedDashboardMetrics;
+  }, [backendMode, liveDashboard, computedDashboardMetrics]);
+
   // --- Customers & Connections ---
   const addCustomer = useCallback(
-    (input: {
+    async (input: {
       name: string;
       phone: string;
       altPhone?: string;
@@ -552,7 +900,36 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       internetPlanId?: string;
       cablePlanId?: string;
       notes?: string;
+      confirmDuplicatePhone?: boolean;
     }) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<Customer>('/customers', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: input.name,
+              phone: input.phone,
+              altPhone: input.altPhone || undefined,
+              email: input.email || undefined,
+              areaName: input.areaName,
+              address: input.address,
+              internetPlanId: input.internetPlanId || undefined,
+              cablePlanId: input.cablePlanId || undefined,
+              notes: input.notes || undefined,
+              ...(input.confirmDuplicatePhone ? { confirmDuplicatePhone: true } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Created ${res.data.id}`);
+          return { ok: true, customer: res.data };
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'DUPLICATE_WARNING') {
+            return { ok: false, duplicateWarning: true, error: err.message };
+          }
+          return { ok: false, error: getErrorMessage(err, 'Could not create customer.') };
+        }
+      }
+
       const cleanPhone = input.phone.replace(/\D/g, '');
       if (cleanPhone.length !== 10) {
         return { ok: false, error: 'Primary phone must be a valid 10-digit Indian mobile number.' };
@@ -630,11 +1007,35 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Created ${custId}`);
       return { ok: true, customer: newCustomer };
     },
-    [state.areas, state.nextCustomerSeq, state.plans, currentUser, showToast]
+    [backendMode, state.areas, state.nextCustomerSeq, state.plans, currentUser, showToast, syncAllFromBackend]
   );
 
   const updateCustomer = useCallback(
-    (customerId: string, patch: { name: string; phone: string; areaName: string; address: string; email?: string }) => {
+    async (customerId: string, patch: { name: string; phone: string; areaName: string; address: string; email?: string }) => {
+      if (backendMode === 'live') {
+        try {
+          const existing = state.customers.find((c) => c.id === customerId);
+          await apiRequest(`/customers/${customerId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              name: patch.name,
+              phone: patch.phone,
+              areaName: patch.areaName,
+              address: patch.address,
+              ...(patch.email ? { email: patch.email } : {}),
+              ...(existing?.version ? { version: existing.version } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Updated ${customerId}`);
+          return { ok: true };
+        } catch (err) {
+          const msg = getErrorMessage(err, 'Could not update customer.');
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+      }
+
       const area = state.areas.find((a) => a.name === patch.areaName);
       setState((prev) => ({
         ...prev,
@@ -659,15 +1060,33 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }),
       }));
       showToast(`Updated ${customerId}`);
+      return { ok: true };
     },
-    [state.areas, showToast]
+    [backendMode, state.areas, state.customers, showToast, syncAllFromBackend]
   );
 
   const archiveCustomer = useCallback(
-    (customerId: string, reason: string) => {
+    async (customerId: string, reason: string) => {
       if (!reason.trim()) {
         return { ok: false, error: 'A mandatory reason is required to archive a customer.' };
       }
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/archive`, {
+            method: 'POST',
+            body: JSON.stringify({ reason: reason.trim(), confirmWithDues: true }),
+          });
+          await syncAllFromBackend();
+          showToast(`Archived ${customerId}`);
+          return { ok: true };
+        } catch (err) {
+          const msg = getErrorMessage(err, 'Could not archive customer.');
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+      }
+
       setState((prev) => ({
         ...prev,
         customers: prev.customers.map((c) =>
@@ -684,11 +1103,22 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Archived ${customerId}`);
       return { ok: true };
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const restoreCustomer = useCallback(
-    (customerId: string) => {
+    async (customerId: string) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/restore`, { method: 'POST' });
+          await syncAllFromBackend();
+          showToast(`Restored ${customerId}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not restore customer.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         customers: prev.customers.map((c) =>
@@ -703,12 +1133,27 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Restored ${customerId}`);
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const addCustomerNote = useCallback(
-    (customerId: string, text: string) => {
+    async (customerId: string, text: string) => {
       if (!text.trim()) return;
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/notes`, {
+            method: 'POST',
+            body: JSON.stringify({ text: text.trim() }),
+          });
+          await syncAllFromBackend();
+          showToast('Added customer note');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not add note.'), 'error');
+        }
+        return;
+      }
+
       const today = getTodayISTDate();
       setState((prev) => ({
         ...prev,
@@ -726,11 +1171,34 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast('Added customer note');
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast, syncAllFromBackend]
   );
 
   const addConnection = useCallback(
-    (customerId: string, input: { type: PlanType; planId: string; deviceId: string; installedAt: string; status: ConnectionStatus }) => {
+    async (
+      customerId: string,
+      input: { type: PlanType; planId: string; deviceId: string; installedAt: string; status: ConnectionStatus }
+    ) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/connections`, {
+            method: 'POST',
+            body: JSON.stringify({
+              type: input.type,
+              planId: input.planId,
+              deviceId: input.deviceId,
+              installedAt: input.installedAt,
+              status: input.status,
+            }),
+          });
+          await syncAllFromBackend();
+          showToast('Added new connection');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not add connection.'), 'error');
+        }
+        return;
+      }
+
       const plan = state.plans.find((p) => p.id === input.planId);
       const customer = state.customers.find((c) => c.id === customerId);
       if (!plan || !customer) return;
@@ -763,11 +1231,28 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Added ${newConn.planName} to ${customer.name}`);
     },
-    [state.plans, state.customers, currentUser, showToast]
+    [backendMode, state.plans, state.customers, currentUser, showToast, syncAllFromBackend]
   );
 
   const updateConnectionStatus = useCallback(
-    (customerId: string, connectionId: string, nextStatus: ConnectionStatus, reason?: string) => {
+    async (customerId: string, connectionId: string, nextStatus: ConnectionStatus, reason?: string) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/connections/${connectionId}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: nextStatus,
+              ...(reason ? { reason } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Connection status updated to ${nextStatus}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not update connection status.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         customers: prev.customers.map((c) => {
@@ -803,11 +1288,25 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Connection status updated to ${nextStatus}`);
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast, syncAllFromBackend]
   );
 
   const updateCustomerDebChannels = useCallback(
-    (customerId: string, connectionId: string, channelIds: string[]) => {
+    async (customerId: string, connectionId: string, channelIds: string[]) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/customers/${customerId}/connections/${connectionId}/deb-channels`, {
+            method: 'PATCH',
+            body: JSON.stringify({ channelIds }),
+          });
+          await syncAllFromBackend();
+          showToast('Updated DEB Cable channels for next cycle');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not update DEB channels.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => {
         const selectedChannels = prev.debChannels.filter((ch) => channelIds.includes(ch.id));
         const addonSum = selectedChannels.reduce((s, ch) => s + ch.price, 0);
@@ -839,11 +1338,11 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       showToast('Updated DEB Cable channels for next cycle');
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const importCustomersCsv = useCallback(
-    (
+    async (
       rows: Array<{
         name: string;
         phone: string;
@@ -854,6 +1353,23 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openingBalance?: number;
       }>
     ) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ imported: number; skipped: number }>('/imports/customers', {
+            method: 'POST',
+            body: JSON.stringify({ rows }),
+          });
+          await syncAllFromBackend();
+          showToast(
+            `Imported ${res.data.imported} customer records${res.data.skipped > 0 ? ` (${res.data.skipped} skipped)` : ''}`
+          );
+          return { imported: res.data.imported, skipped: res.data.skipped };
+        } catch (err) {
+          showToast(getErrorMessage(err, 'CSV import failed.'), 'error');
+          return { imported: 0, skipped: rows.length };
+        }
+      }
+
       let imported = 0;
       let skipped = 0;
       const today = getTodayISTDate();
@@ -876,7 +1392,9 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const custId = `CUS-${String(seq).padStart(6, '0')}`;
           const conns: Customer['connections'] = [];
           if (r.internetPlan) {
-            const p = prev.plans.find((pl) => pl.type === 'internet' && pl.name.toLowerCase().includes(r.internetPlan!.toLowerCase())) || prev.plans[0];
+            const p =
+              prev.plans.find((pl) => pl.type === 'internet' && pl.name.toLowerCase().includes(r.internetPlan!.toLowerCase())) ||
+              prev.plans[0];
             conns.push({
               id: `CON-${seq}-A`,
               type: 'internet',
@@ -891,7 +1409,9 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
           }
           if (r.cablePlan) {
-            const p = prev.plans.find((pl) => pl.type === 'cable' && pl.name.toLowerCase().includes(r.cablePlan!.toLowerCase())) || prev.plans[4];
+            const p =
+              prev.plans.find((pl) => pl.type === 'cable' && pl.name.toLowerCase().includes(r.cablePlan!.toLowerCase())) ||
+              prev.plans[4];
             conns.push({
               id: `CON-${seq}-B`,
               type: 'cable',
@@ -962,12 +1482,32 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Imported ${imported} customer records${skipped > 0 ? ` (${skipped} skipped)` : ''}`);
       return { imported, skipped };
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   // --- Plans & Areas ---
   const createPlan = useCallback(
-    (input: { type: PlanType; name: string; speedMbps?: number; price: number; info?: string }) => {
+    async (input: { type: PlanType; name: string; speedMbps?: number; price: number; info?: string }) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<Plan>('/plans', {
+            method: 'POST',
+            body: JSON.stringify({
+              type: input.type,
+              name: input.name,
+              ...(input.type === 'internet' ? { speedMbps: input.speedMbps || 100 } : {}),
+              price: input.price,
+              ...(input.info ? { info: input.info } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Created ${res.data.name}`);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, 'Could not create plan.') };
+        }
+      }
+
       if (!input.name.trim() || input.price <= 0) {
         return { ok: false, error: 'Plan name and positive monthly price are required.' };
       }
@@ -1001,11 +1541,22 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Created ${newPlan.name}`);
       return { ok: true };
     },
-    [state.plans, showToast]
+    [backendMode, state.plans, showToast, syncAllFromBackend]
   );
 
   const togglePlanActive = useCallback(
-    (planId: string) => {
+    async (planId: string) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/plans/${planId}/toggle-active`, { method: 'PATCH' });
+          await syncAllFromBackend();
+          showToast('Updated plan status');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not update plan status.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => {
         const target = prev.plans.find((p) => p.id === planId);
         if (!target) return prev;
@@ -1022,12 +1573,27 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       showToast('Updated plan status');
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const updatePlanPrice = useCallback(
-    (planId: string, newPrice: number) => {
+    async (planId: string, newPrice: number) => {
       if (newPrice <= 0) return;
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/plans/${planId}/price`, {
+            method: 'PATCH',
+            body: JSON.stringify({ price: newPrice }),
+          });
+          await syncAllFromBackend();
+          showToast('Updated plan price for future billing cycles');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not update plan price.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => {
         const target = prev.plans.find((p) => p.id === planId);
         if (!target) return prev;
@@ -1060,13 +1626,28 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       showToast('Updated plan price for future billing cycles');
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast, syncAllFromBackend]
   );
 
   const addArea = useCallback(
-    (name: string) => {
+    async (name: string) => {
       const clean = name.trim();
       if (!clean) return { ok: false, error: 'Area name is required.' };
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest('/areas', {
+            method: 'POST',
+            body: JSON.stringify({ name: clean }),
+          });
+          await syncAllFromBackend();
+          showToast(`Added area ${clean}`);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, 'Unable to add area.') };
+        }
+      }
+
       if (state.areas.some((a) => a.name.toLowerCase() === clean.toLowerCase())) {
         return { ok: false, error: 'This area already exists.' };
       }
@@ -1093,13 +1674,28 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Added area ${clean}`);
       return { ok: true };
     },
-    [state.areas, showToast]
+    [backendMode, state.areas, showToast, syncAllFromBackend]
   );
 
   const renameArea = useCallback(
-    (areaId: string, newName: string) => {
+    async (areaId: string, newName: string) => {
       const clean = newName.trim();
       if (!clean) return { ok: false, error: 'Area name cannot be empty.' };
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/areas/${areaId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ name: clean }),
+          });
+          await syncAllFromBackend();
+          showToast(`Renamed area to ${clean}`);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, 'Unable to rename area.') };
+        }
+      }
+
       const oldArea = state.areas.find((a) => a.id === areaId);
       if (!oldArea) return { ok: false, error: 'Area not found.' };
 
@@ -1119,12 +1715,32 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Renamed area to ${clean}`);
       return { ok: true };
     },
-    [state.areas, showToast]
+    [backendMode, state.areas, showToast, syncAllFromBackend]
   );
 
   // --- Billing ---
   const generateDraftBills = useCallback(
-    (cycle: string) => {
+    async (cycle: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ generated: number; existing: number; skipped: number }>('/bills/generate', {
+            method: 'POST',
+            body: JSON.stringify({ cycle }),
+          });
+          await syncAllFromBackend();
+          const { generated, existing, skipped } = res.data;
+          showToast(
+            generated > 0
+              ? `Generated ${generated} new draft bills (${existing} existing, ${skipped} skipped)`
+              : `Cycle checked: ${existing} bills already generated, 0 duplicates`
+          );
+          return { generated, existing, skipped };
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not generate draft bills.'), 'error');
+          return { generated: 0, existing: 0, skipped: 0 };
+        }
+      }
+
       let generated = 0;
       let existing = 0;
       let skipped = 0;
@@ -1193,12 +1809,13 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           generated += 1;
         });
 
-        const updatedCustomers = creditDeductions.size > 0
-          ? prev.customers.map((c) => {
-              const used = creditDeductions.get(c.id);
-              return used ? { ...c, creditBalance: Math.max(0, c.creditBalance - used) } : c;
-            })
-          : prev.customers;
+        const updatedCustomers =
+          creditDeductions.size > 0
+            ? prev.customers.map((c) => {
+                const used = creditDeductions.get(c.id);
+                return used ? { ...c, creditBalance: Math.max(0, c.creditBalance - used) } : c;
+              })
+            : prev.customers;
 
         return {
           ...prev,
@@ -1224,12 +1841,27 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       return { generated, existing, skipped };
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const adjustDraftBill = useCallback(
-    (billId: string, deltaAmount: number, reason: string) => {
+    async (billId: string, deltaAmount: number, reason: string) => {
       if (!reason.trim()) return;
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/bills/${billId}/adjust`, {
+            method: 'PATCH',
+            body: JSON.stringify({ deltaAmount, reason: reason.trim() }),
+          });
+          await syncAllFromBackend();
+          showToast(`Adjusted ${billId} and logged reason`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not adjust draft bill.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         bills: prev.bills.map((b) => {
@@ -1259,11 +1891,27 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Adjusted ${billId} and logged reason`);
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const issueAllDrafts = useCallback(
-    (cycle: string) => {
+    async (cycle: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ issuedCount: number }>('/bills/issue-all', {
+            method: 'POST',
+            body: JSON.stringify({ cycle }),
+          });
+          await syncAllFromBackend();
+          const count = res.data.issuedCount;
+          showToast(count > 0 ? `Issued ${count} draft bills` : 'All bills are already issued');
+          return count;
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not issue draft bills.'), 'error');
+          return 0;
+        }
+      }
+
       let count = 0;
       setState((prev) => {
         const nextBills = prev.bills.map((b) => {
@@ -1290,14 +1938,29 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(count > 0 ? `Issued ${count} draft bills` : 'All bills are already issued');
       return count;
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const voidIssuedBill = useCallback(
-    (billId: string, reason: string) => {
+    async (billId: string, reason: string) => {
       if (!reason.trim()) {
         return { ok: false, error: 'A mandatory audit reason is required to void a bill.' };
       }
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/bills/${billId}/void`, {
+            method: 'POST',
+            body: JSON.stringify({ reason: reason.trim() }),
+          });
+          await syncAllFromBackend();
+          showToast(`Voided ${billId} (audited)`);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, 'Unable to void bill.') };
+        }
+      }
+
       const bill = state.bills.find((b) => b.id === billId);
       if (!bill) return { ok: false, error: 'Bill not found.' };
       if (bill.paidAmount > 0) {
@@ -1319,11 +1982,25 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Voided ${billId} (audited)`);
       return { ok: true };
     },
-    [state.bills, showToast]
+    [backendMode, state.bills, showToast, syncAllFromBackend]
   );
 
   const extendBillDueDate = useCallback(
-    (billId: string, newDueDate: string, reason: string) => {
+    async (billId: string, newDueDate: string, reason: string) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/bills/${billId}/extend-due`, {
+            method: 'PATCH',
+            body: JSON.stringify({ newDueDate: newDueDate.trim(), reason: reason.trim() }),
+          });
+          await syncAllFromBackend();
+          showToast(`Extended due date on ${billId}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not extend due date.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         bills: prev.bills.map((b) =>
@@ -1339,12 +2016,12 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Extended due date on ${billId}`);
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   // --- Payments (FIFO Allocation & Reversal) ---
   const recordPayment = useCallback(
-    (input: {
+    async (input: {
       customerId: string;
       amount: number;
       mode: PaymentMode;
@@ -1359,13 +2036,38 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if ((input.mode === 'UPI' || input.mode === 'Bank Transfer') && !input.reference.trim()) {
         return { ok: false, error: `Transaction reference (UTR) is required for ${input.mode}.` };
       }
+
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<Payment>('/payments', {
+            method: 'POST',
+            body: JSON.stringify({
+              customerId: input.customerId,
+              amount: input.amount,
+              mode: input.mode,
+              reference: input.reference.trim(),
+              collectedBy: input.collectedBy,
+              ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+              ...(input.confirmDuplicate ? { confirmDuplicate: true } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Issued ${res.data.receiptNo} for ${formatINR(res.data.amount)}`);
+          return { ok: true, payment: res.data };
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'DUPLICATE_WARNING') {
+            return { ok: false, duplicateWarning: true, error: err.message };
+          }
+          return { ok: false, error: getErrorMessage(err, 'Unable to record payment.') };
+        }
+      }
+
       const customer = state.customers.find((c) => c.id === input.customerId);
       if (!customer) return { ok: false, error: 'Customer not found.' };
       if (customer.status === 'Archived') {
         return { ok: false, error: 'Cannot record payment against an archived customer. Restore the customer first.' };
       }
 
-      // 2-minute duplicate payment guard (FR-PAY-04)
       if (!input.confirmDuplicate) {
         const twoMinsAgo = Date.now() - 2 * 60 * 1000;
         const recentDup = state.payments.find(
@@ -1391,7 +2093,6 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const receiptNo = `${prev.settings.receiptPrefix}${String(prev.nextReceiptSeq).padStart(6, '0')}`;
         const payId = `PAY-${String(prev.nextReceiptSeq).padStart(6, '0')}`;
 
-        // FIFO allocation to oldest Issued / Partially Paid bills
         let remaining = input.amount;
         const allocations: PaymentAllocation[] = [];
 
@@ -1456,12 +2157,27 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return { ok: true, payment: createdPayment };
     },
-    [state.customers, state.payments, showToast]
+    [backendMode, state.customers, state.payments, showToast, syncAllFromBackend]
   );
 
   const reversePayment = useCallback(
-    (paymentId: string, reason: string) => {
+    async (paymentId: string, reason: string) => {
       if (!reason.trim()) return;
+
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/payments/${paymentId}/reverse`, {
+            method: 'POST',
+            body: JSON.stringify({ reason: reason.trim() }),
+          });
+          await syncAllFromBackend();
+          showToast('Reversed payment and restored customer dues');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not reverse payment.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => {
         const target = prev.payments.find((p) => p.id === paymentId || p.receiptNo === paymentId);
         if (!target || target.reversed) return prev;
@@ -1508,12 +2224,12 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       showToast('Reversed payment and restored customer dues');
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   // --- Complaints ---
   const createComplaint = useCallback(
-    (input: {
+    async (input: {
       customerId: string;
       category: string;
       title: string;
@@ -1522,6 +2238,31 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       channel: 'Phone' | 'WhatsApp' | 'Walk-in' | 'Portal';
       assignedTechId: string | null;
     }) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<Complaint>('/complaints', {
+            method: 'POST',
+            body: JSON.stringify({
+              customerId: input.customerId,
+              category: input.category,
+              title: input.title,
+              description: input.description,
+              priority: input.priority,
+              channel: input.channel,
+              assignedTechId: input.assignedTechId,
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(
+            `Created ${res.data.id}${res.data.assignedTechName ? ` and assigned to ${res.data.assignedTechName}` : ''}`
+          );
+          return res.data;
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not create complaint.'), 'error');
+          return null;
+        }
+      }
+
       const cust = state.customers.find((c) => c.id === input.customerId) || state.customers[0];
       const tech = input.assignedTechId ? state.staff.find((s) => s.id === input.assignedTechId) || null : null;
       const ticketId = `${state.settings.ticketPrefix}${String(state.nextComplaintSeq).padStart(6, '0')}`;
@@ -1567,11 +2308,25 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Created ${ticketId}${tech ? ` and assigned to ${tech.name}` : ''}`);
       return newTicket;
     },
-    [state.customers, state.staff, state.settings.ticketPrefix, state.nextComplaintSeq, currentUser, showToast]
+    [backendMode, state.customers, state.staff, state.settings.ticketPrefix, state.nextComplaintSeq, currentUser, showToast, syncAllFromBackend]
   );
 
   const assignComplaint = useCallback(
-    (complaintId: string, techId: string) => {
+    async (complaintId: string, techId: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<Complaint>(`/complaints/${complaintId}/assign`, {
+            method: 'PATCH',
+            body: JSON.stringify({ techId }),
+          });
+          await syncAllFromBackend();
+          showToast(`Assigned ${complaintId} to ${res.data.assignedTechName || techId}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not assign technician.'), 'error');
+        }
+        return;
+      }
+
       const tech = state.staff.find((s) => s.id === techId && s.active);
       if (!tech) return;
       const nowStr = getCurrentISTTimestamp();
@@ -1597,11 +2352,28 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Assigned ${complaintId} to ${tech.name}`);
     },
-    [state.staff, currentUser, showToast]
+    [backendMode, state.staff, currentUser, showToast, syncAllFromBackend]
   );
 
   const updateComplaintStatus = useCallback(
-    (complaintId: string, nextStatus: ComplaintStatus, note?: string) => {
+    async (complaintId: string, nextStatus: ComplaintStatus, note?: string) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest(`/complaints/${complaintId}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: nextStatus,
+              ...(note?.trim() ? { note: note.trim() } : {}),
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Updated ${complaintId} to ${nextStatus}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not update complaint status.'), 'error');
+        }
+        return;
+      }
+
       const nowStr = getCurrentISTTimestamp();
       setState((prev) => ({
         ...prev,
@@ -1634,12 +2406,28 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Updated ${complaintId} to ${nextStatus}`);
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast, syncAllFromBackend]
   );
 
   // --- Reminders ---
   const sendDuesReminders = useCallback(
-    (customerIds: string[], template: 'Before Due' | 'On Due Date' | 'Overdue Follow-up') => {
+    async (customerIds: string[], template: 'Before Due' | 'On Due Date' | 'Overdue Follow-up') => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ sentCount: number }>('/reminders/send', {
+            method: 'POST',
+            body: JSON.stringify({ customerIds, template, channel: 'WhatsApp' }),
+          });
+          await syncAllFromBackend();
+          const sentCount = res.data.sentCount;
+          showToast(`Prepared WhatsApp payment reminders for ${sentCount} customer${sentCount === 1 ? '' : 's'}`);
+          return sentCount;
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not send reminders.'), 'error');
+          return 0;
+        }
+      }
+
       const nowStr = getCurrentISTTimestamp();
       let sentCount = 0;
 
@@ -1690,12 +2478,26 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Prepared WhatsApp payment reminders for ${sentCount} customer${sentCount === 1 ? '' : 's'}`);
       return sentCount;
     },
-    [currentUser, showToast]
+    [backendMode, currentUser, showToast, syncAllFromBackend]
   );
 
   // --- Settings & Staff ---
   const updateSettings = useCallback(
-    (patch: Partial<BusinessSettings>) => {
+    async (patch: Partial<BusinessSettings>) => {
+      if (backendMode === 'live') {
+        try {
+          await apiRequest('/settings', {
+            method: 'PATCH',
+            body: JSON.stringify(patch),
+          });
+          await syncAllFromBackend();
+          showToast('Saved business settings (audited)');
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not save settings.'), 'error');
+        }
+        return;
+      }
+
       setState((prev) => ({
         ...prev,
         settings: { ...prev.settings, ...patch },
@@ -1708,11 +2510,30 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast('Saved business settings (audited)');
     },
-    [showToast]
+    [backendMode, showToast, syncAllFromBackend]
   );
 
   const addStaffUser = useCallback(
-    (input: { name: string; role: 'admin' | 'technician' | 'collector'; phone: string; email: string }) => {
+    async (input: { name: string; role: 'admin' | 'technician' | 'collector'; phone: string; email: string }) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ user: StaffUser; tempPassword: string }>('/staff', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: input.name,
+              role: input.role,
+              phone: input.phone,
+              email: input.email,
+            }),
+          });
+          await syncAllFromBackend();
+          showToast(`Created staff account for ${res.data.user.name} (Temp password: ${res.data.tempPassword})`);
+          return { ok: true, tempPassword: res.data.tempPassword };
+        } catch (err) {
+          return { ok: false, error: getErrorMessage(err, 'Could not add staff user.') };
+        }
+      }
+
       const cleanPhone = input.phone.replace(/\D/g, '');
       if (cleanPhone.length !== 10) {
         return { ok: false, error: 'Staff phone must be a 10-digit mobile number.' };
@@ -1749,11 +2570,25 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Created staff account for ${newUser.name} (Temp password: ${tempPassword})`);
       return { ok: true, tempPassword };
     },
-    [state.staff, showToast]
+    [backendMode, state.staff, showToast, syncAllFromBackend]
   );
 
   const resetStaffPassword = useCallback(
-    (userId: string) => {
+    async (userId: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<{ tempPassword: string }>(`/staff/${userId}/reset-password`, {
+            method: 'POST',
+          });
+          await syncAllFromBackend();
+          showToast(`Temporary password issued (${res.data.tempPassword}); user must change at next login`);
+          return res.data.tempPassword;
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not reset password.'), 'error');
+          return '';
+        }
+      }
+
       const target = state.staff.find((s) => s.id === userId);
       const tempPassword = `Amar#${Math.floor(1000 + Math.random() * 9000)}`;
       setState((prev) => ({
@@ -1773,11 +2608,24 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Temporary password issued (${tempPassword}); user must change at next login`);
       return tempPassword;
     },
-    [state.staff, showToast]
+    [backendMode, state.staff, showToast, syncAllFromBackend]
   );
 
   const toggleStaffActive = useCallback(
-    (userId: string) => {
+    async (userId: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<StaffUser>(`/staff/${userId}/toggle-active`, { method: 'PATCH' });
+          await syncAllFromBackend();
+          showToast(`${res.data.name} ${res.data.active ? 'activated' : 'deactivated'}`);
+          return { ok: true };
+        } catch (err) {
+          const msg = getErrorMessage(err, 'Could not toggle staff status.');
+          showToast(msg, 'error');
+          return { ok: false, error: msg };
+        }
+      }
+
       const target = state.staff.find((s) => s.id === userId);
       if (!target) return { ok: false, error: 'User not found.' };
       if (target.id === currentUser?.id) {
@@ -1807,11 +2655,22 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`${target.name} ${target.active ? 'deactivated' : 'activated'}`);
       return { ok: true };
     },
-    [state.staff, state.complaints, currentUser, showToast]
+    [backendMode, state.staff, state.complaints, currentUser, showToast, syncAllFromBackend]
   );
 
   const unlockStaffUser = useCallback(
-    (userId: string) => {
+    async (userId: string) => {
+      if (backendMode === 'live') {
+        try {
+          const res = await apiRequest<StaffUser>(`/staff/${userId}/unlock`, { method: 'POST' });
+          await syncAllFromBackend();
+          showToast(`Unlocked ${res.data.name}`);
+        } catch (err) {
+          showToast(getErrorMessage(err, 'Could not unlock staff user.'), 'error');
+        }
+        return;
+      }
+
       const target = state.staff.find((s) => s.id === userId);
       setState((prev) => ({
         ...prev,
@@ -1825,20 +2684,35 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
       showToast(`Unlocked ${target?.name || userId}`);
     },
-    [state.staff, showToast]
+    [backendMode, state.staff, showToast, syncAllFromBackend]
   );
 
-  const resetDemoData = useCallback(() => {
+  const resetDemoData = useCallback(async () => {
+    if (backendMode === 'live') {
+      await syncAllFromBackend();
+      showToast('Synced latest data from live backend');
+      return;
+    }
+
     const fresh = buildInitialState();
     setState(fresh);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
     showToast('Restored initial demo ledger data');
-  }, [showToast]);
+  }, [backendMode, showToast, syncAllFromBackend]);
+
+  const refreshData = useCallback(async () => {
+    if (backendMode === 'live') {
+      await syncAllFromBackend();
+    }
+  }, [backendMode, syncAllFromBackend]);
 
   const value: AmsContextValue = {
     state,
     currentUser,
     route,
+    backendMode,
+    backendHealth,
+    syncing,
     selectedCustomerId,
     preselectedPaymentCustomerId,
     duesAreaFilter,
@@ -1849,6 +2723,8 @@ export const AmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setGlobalSearchQuery,
     setDuesAreaFilter,
     setPreselectedPaymentCustomerId,
+    refreshData,
+    retryBackendConnection: initializeConnection,
     login,
     logout,
     changeOwnPassword,

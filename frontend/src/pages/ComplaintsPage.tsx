@@ -76,10 +76,10 @@ export const ComplaintsPage: React.FC = () => {
     });
   }, [state.complaints, searchQuery, statusFilter, areaFilter, techFilter]);
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    createComplaint({
-      customerId: newCustId,
+    await createComplaint({
+      customerId: newCustId || activeCustomers[0]?.id || '',
       category: newCategory,
       title: newTitle.trim() || newCategory,
       description: newDescription.trim() || newTitle.trim() || newCategory,
@@ -92,18 +92,18 @@ export const ComplaintsPage: React.FC = () => {
     setNewDescription('');
   };
 
-  const handleResolveSubmit = (e: React.FormEvent) => {
+  const handleResolveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resolvingTicket || !resolutionNote.trim()) return;
-    updateComplaintStatus(resolvingTicket.id, 'Resolved', resolutionNote);
+    await updateComplaintStatus(resolvingTicket.id, 'Resolved', resolutionNote);
     setResolvingTicket(null);
     setResolutionNote('');
   };
 
-  const handleReopenSubmit = (e: React.FormEvent) => {
+  const handleReopenSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reopeningTicket || !reopenReason.trim()) return;
-    updateComplaintStatus(reopeningTicket.id, 'Open', reopenReason);
+    await updateComplaintStatus(reopeningTicket.id, 'Open', reopenReason);
     setReopeningTicket(null);
     setReopenReason('');
   };

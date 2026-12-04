@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useAms } from '../context/AmsContext';
 
 export const LoginPage: React.FC = () => {
-  const { login, dashboardMetrics } = useAms();
+  const { login, dashboardMetrics, backendMode, backendHealth, retryBackendConnection } = useAms();
   const [rolePreset, setRolePreset] = useState<'admin' | 'tech'>('admin');
   const [identifier, setIdentifier] = useState('9823000101');
   const [password, setPassword] = useState('AmarOps@2026');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showForgotInfo, setShowForgotInfo] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSelectRole = (nextRole: 'admin' | 'tech') => {
     setRolePreset(nextRole);
@@ -17,13 +18,16 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
       setErrorMsg('Please enter both your phone/email and password.');
       return;
     }
-    const res = login(identifier, password);
+    setSubmitting(true);
+    setErrorMsg(null);
+    const res = await login(identifier, password);
+    setSubmitting(false);
     if (!res.ok) {
       setErrorMsg(res.error || 'Invalid login details.');
       return;
@@ -73,7 +77,37 @@ export const LoginPage: React.FC = () => {
       <main className="flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded p-6 sm:p-8 flex flex-col gap-6">
           <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-md text-light-on-surface">Sign in to AMS</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-headline text-headline-md text-light-on-surface">Sign in to AMS</h2>
+              <button
+                type="button"
+                onClick={() => void retryBackendConnection()}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label text-label-sm border ${
+                  backendMode === 'live' && backendHealth.dbConnected
+                    ? 'bg-success-container text-on-success-container border-light-primary/30'
+                    : backendMode === 'live'
+                      ? 'bg-warning-container text-on-warning-container border-light-outline-variant'
+                      : 'bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant'
+                }`}
+                title="Click to re-check backend connection"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    backendMode === 'live' && backendHealth.dbConnected
+                      ? 'bg-light-primary'
+                      : 'bg-light-secondary'
+                  }`}
+                  aria-hidden="true"
+                />
+                {backendMode === 'checking'
+                  ? 'Checking API...'
+                  : backendMode === 'live' && backendHealth.dbConnected
+                    ? 'Live Backend Connected'
+                    : backendMode === 'live'
+                      ? 'API Unreachable / DB Down'
+                      : 'Demo Mode (Local)'}
+              </button>
+            </div>
             <p className="font-body text-body-md text-light-on-surface-variant">
               Use your registered 10-digit mobile number or email.
             </p>
@@ -158,9 +192,10 @@ export const LoginPage: React.FC = () => {
 
             <button
               type="submit"
-              className="min-h-[44px] w-full mt-2 rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg flex items-center justify-center gap-2 transition-colors duration-100"
+              disabled={submitting}
+              className="min-h-[44px] w-full mt-2 rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg flex items-center justify-center gap-2 transition-colors duration-100"
             >
-              <span>Sign In to Workspace</span>
+              <span>{submitting ? 'Signing in...' : 'Sign In to Workspace'}</span>
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 arrow_forward
               </span>

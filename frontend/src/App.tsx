@@ -24,10 +24,11 @@ const FirstLoginPasswordModal: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   if (!currentUser?.mustChangePassword) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (newPassword.length < 8) {
@@ -38,7 +39,12 @@ const FirstLoginPasswordModal: React.FC = () => {
       setError('Passwords do not match.');
       return;
     }
-    changeOwnPassword(newPassword);
+    setSaving(true);
+    const res = await changeOwnPassword(newPassword);
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not update password.');
+    }
   };
 
   return (
@@ -81,16 +87,17 @@ const FirstLoginPasswordModal: React.FC = () => {
           <div className="flex justify-end gap-3 pt-2 border-t border-light-outline-variant">
             <button
               type="button"
-              onClick={logout}
+              onClick={() => void logout()}
               className="min-h-[44px] px-4 py-2 rounded-sm border border-light-outline-variant font-label text-label-lg"
             >
               Sign Out
             </button>
             <button
               type="submit"
-              className="min-h-[44px] px-5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg"
+              disabled={saving}
+              className="min-h-[44px] px-5 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg disabled:opacity-60"
             >
-              Save Password
+              {saving ? 'Saving...' : 'Save Password'}
             </button>
           </div>
         </form>

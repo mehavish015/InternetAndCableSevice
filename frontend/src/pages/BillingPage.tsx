@@ -77,20 +77,20 @@ export const BillingPage: React.FC = () => {
     showToast(`Loaded billing cycle: ${nextCycle}`);
   };
 
-  const handleAdjustSubmit = (e: React.FormEvent) => {
+  const handleAdjustSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjustingBill) return;
     const delta = Number(adjustAmount) || 0;
     if (!adjustReason.trim()) return;
-    adjustDraftBill(adjustingBill.id, delta, adjustReason);
+    await adjustDraftBill(adjustingBill.id, delta, adjustReason);
     setAdjustingBill(null);
     setAdjustReason('');
   };
 
-  const handleVoidSubmit = (e: React.FormEvent) => {
+  const handleVoidSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!voidingBill) return;
-    const res = voidIssuedBill(voidingBill.id, voidReason);
+    const res = await voidIssuedBill(voidingBill.id, voidReason);
     if (!res.ok) {
       setVoidError(res.error || 'Unable to void bill.');
       return;
@@ -136,7 +136,7 @@ export const BillingPage: React.FC = () => {
     <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
-        onClick={() => generateDraftBills(selectedCycle)}
+        onClick={() => void generateDraftBills(selectedCycle)}
         className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-sm bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-lg"
       >
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -146,7 +146,7 @@ export const BillingPage: React.FC = () => {
       </button>
       <button
         type="button"
-        onClick={() => issueAllDrafts(selectedCycle)}
+        onClick={() => void issueAllDrafts(selectedCycle)}
         className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
       >
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -457,10 +457,10 @@ export const BillingPage: React.FC = () => {
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded w-full max-w-md p-6 flex flex-col gap-4">
             <h2 className="font-headline text-headline-sm text-light-on-surface">Extend Due Date — {extendingBill.id}</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!extendReason.trim()) return;
-                extendBillDueDate(extendingBill.id, newDueDate, extendReason);
+                await extendBillDueDate(extendingBill.id, newDueDate, extendReason);
                 setExtendingBill(null);
               }}
               className="flex flex-col gap-4"

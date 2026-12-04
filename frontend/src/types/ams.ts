@@ -7,11 +7,12 @@ export interface StaffUser {
   roleLabel: string;
   phone: string;
   email: string;
-  password: string;
+  password?: string;
   active: boolean;
   mustChangePassword?: boolean;
   failedAttempts: number;
   lockedUntil: number | null;
+  assignedAreas?: string[];
 }
 
 export interface Area {
@@ -90,6 +91,7 @@ export interface Customer {
   connections: Connection[];
   notes: CustomerNote[];
   createdAt: string;
+  version?: number;
 }
 
 export type BillStatus = 'Draft' | 'Issued' | 'Partially Paid' | 'Paid' | 'Void';

@@ -42,6 +42,15 @@ export const PaymentsPage: React.FC = () => {
   const [reversalReason, setReversalReason] = useState('');
 
   useEffect(() => {
+    if (selectableCustomers.length > 0 && !selectableCustomers.some((c) => c.id === selectedCustId)) {
+      const firstId = selectableCustomers[0].id;
+      setSelectedCustId(firstId);
+      const due = getCustomerOutstanding(firstId);
+      setAmount(due > 0 ? String(due) : '500');
+    }
+  }, [selectableCustomers, selectedCustId, getCustomerOutstanding]);
+
+  useEffect(() => {
     if (preselectedPaymentCustomerId) {
       setSelectedCustId(preselectedPaymentCustomerId);
       const due = getCustomerOutstanding(preselectedPaymentCustomerId);
@@ -58,11 +67,11 @@ export const PaymentsPage: React.FC = () => {
     setDupWarningMsg(null);
   };
 
-  const submitPayment = (confirmDuplicate = false) => {
+  const submitPayment = async (confirmDuplicate = false) => {
     setSaving(true);
     setFormError(null);
     const numericAmt = Number(amount);
-    const res = recordPayment({
+    const res = await recordPayment({
       customerId: selectedCustId,
       amount: numericAmt,
       mode,
@@ -90,13 +99,13 @@ export const PaymentsPage: React.FC = () => {
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    submitPayment(false);
+    void submitPayment(false);
   };
 
-  const handleReverseSubmit = (e: React.FormEvent) => {
+  const handleReverseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reversingReceipt || !reversalReason.trim()) return;
-    reversePayment(reversingReceipt.id, reversalReason);
+    await reversePayment(reversingReceipt.id, reversalReason);
     setReversingReceipt(null);
     setReversalReason('');
   };

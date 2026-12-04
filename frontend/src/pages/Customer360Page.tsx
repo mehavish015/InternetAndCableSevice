@@ -23,22 +23,22 @@ export const Customer360Page: React.FC = () => {
   } = useAms();
 
   const customer = useMemo(
-    () => state.customers.find((c) => c.id === selectedCustomerId) || state.customers[0],
+    () => state.customers.find((c) => c.id === selectedCustomerId) || state.customers[0] || null,
     [state.customers, selectedCustomerId]
   );
 
-  const outstanding = getCustomerOutstanding(customer.id);
+  const outstanding = customer ? getCustomerOutstanding(customer.id) : 0;
   const customerBills = useMemo(
-    () => state.bills.filter((b) => b.customerId === customer.id),
-    [state.bills, customer.id]
+    () => (customer ? state.bills.filter((b) => b.customerId === customer.id) : []),
+    [state.bills, customer]
   );
   const customerPayments = useMemo(
-    () => state.payments.filter((p) => p.customerId === customer.id),
-    [state.payments, customer.id]
+    () => (customer ? state.payments.filter((p) => p.customerId === customer.id) : []),
+    [state.payments, customer]
   );
   const customerComplaints = useMemo(
-    () => state.complaints.filter((cmp) => cmp.customerId === customer.id),
-    [state.complaints, customer.id]
+    () => (customer ? state.complaints.filter((cmp) => cmp.customerId === customer.id) : []),
+    [state.complaints, customer]
   );
 
   // Modals & Local State
@@ -69,10 +69,10 @@ export const Customer360Page: React.FC = () => {
 
   // Edit Customer Modal
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editName, setEditName] = useState(customer.name);
-  const [editPhone, setEditPhone] = useState(customer.phone);
-  const [editArea, setEditArea] = useState(customer.areaName);
-  const [editAddress, setEditAddress] = useState(customer.address);
+  const [editName, setEditName] = useState(customer?.name || '');
+  const [editPhone, setEditPhone] = useState(customer?.phone || '');
+  const [editArea, setEditArea] = useState(customer?.areaName || '');
+  const [editAddress, setEditAddress] = useState(customer?.address || '');
 
   // Archive Modal
   const [showArchiveModal, setShowArchiveModal] = useState(false);
@@ -99,10 +99,11 @@ export const Customer360Page: React.FC = () => {
     setShowPayModal(true);
   };
 
-  const handleQuickPaySubmit = (e: React.FormEvent) => {
+  const handleQuickPaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!customer) return;
     const amt = Number(payAmount) || 0;
-    const res = recordPayment({
+    const res = await recordPayment({
       customerId: customer.id,
       amount: amt,
       mode: payMode,
@@ -121,16 +122,16 @@ export const Customer360Page: React.FC = () => {
     setSelectedChIds(conn.selectedChannelIds || []);
   };
 
-  const handleSaveChannels = () => {
-    if (!channelModalConn) return;
-    updateCustomerDebChannels(customer.id, channelModalConn.id, selectedChIds);
+  const handleSaveChannels = async () => {
+    if (!channelModalConn || !customer) return;
+    await updateCustomerDebChannels(customer.id, channelModalConn.id, selectedChIds);
     setChannelModalConn(null);
   };
 
-  const handleAddNote = (e: React.FormEvent) => {
+  const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noteInput.trim()) return;
-    addCustomerNote(customer.id, noteInput);
+    if (!noteInput.trim() || !customer) return;
+    await addCustomerNote(customer.id, noteInput);
     setNoteInput('');
   };
 
@@ -143,10 +144,10 @@ export const Customer360Page: React.FC = () => {
     setShowAddConnModal(true);
   };
 
-  const handleAddConnSubmit = (e: React.FormEvent) => {
+  const handleAddConnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!connPlanId) return;
-    addConnection(customer.id, {
+    if (!connPlanId || !customer) return;
+    await addConnection(customer.id, {
       type: connType,
       planId: connPlanId,
       deviceId: connDeviceId,
@@ -156,14 +157,14 @@ export const Customer360Page: React.FC = () => {
     setShowAddConnModal(false);
   };
 
-  const handleConnStatusSubmit = (e: React.FormEvent) => {
+  const handleConnStatusSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!statusModalConn) return;
+    if (!statusModalConn || !customer) return;
     if ((nextConnStatus === 'Suspended' || nextConnStatus === 'Disconnected') && !statusReason.trim()) {
       showToast('A mandatory reason is required for Suspend/Disconnect', 'error');
       return;
     }
-    updateConnectionStatus(customer.id, statusModalConn.id, nextConnStatus, statusReason.trim() || undefined);
+    await updateConnectionStatus(customer.id, statusModalConn.id, nextConnStatus, statusReason.trim() || undefined);
     setStatusModalConn(null);
     setStatusReason('');
   };
@@ -190,6 +191,23 @@ export const Customer360Page: React.FC = () => {
   const modalAddonSum = state.debChannels
     .filter((ch) => selectedChIds.includes(ch.id))
     .reduce((s, ch) => s + ch.price, 0);
+
+  if (!customer) {
+    return (
+      <AppShell showTopSearch>
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded p-8 text-center flex flex-col items-center gap-3">
+          <p className="font-headline text-headline-sm text-light-on-surface">No customer selected or found</p>
+          <button
+            type="button"
+            onClick={() => navigate('customers')}
+            className="min-h-[44px] px-4 py-2 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg"
+          >
+            Back to Customers
+          </button>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell showTopSearch>
@@ -880,9 +898,9 @@ export const Customer360Page: React.FC = () => {
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded w-full max-w-md p-6 flex flex-col gap-4">
             <h2 className="font-headline text-headline-sm text-light-on-surface">Edit Customer Details</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                updateCustomer(customer.id, { name: editName, phone: editPhone, areaName: editArea, address: editAddress });
+                await updateCustomer(customer.id, { name: editName, phone: editPhone, areaName: editArea, address: editAddress });
                 setShowEditModal(false);
               }}
               className="flex flex-col gap-4"
@@ -963,9 +981,9 @@ export const Customer360Page: React.FC = () => {
               </div>
             )}
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = archiveCustomer(customer.id, archiveReason);
+                const res = await archiveCustomer(customer.id, archiveReason);
                 if (res.ok) setShowArchiveModal(false);
               }}
               className="flex flex-col gap-4"
@@ -1007,9 +1025,9 @@ export const Customer360Page: React.FC = () => {
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded w-full max-w-md p-6 flex flex-col gap-4">
             <h2 className="font-headline text-headline-sm text-light-on-surface">Log Complaint — {customer.name}</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                createComplaint({
+                await createComplaint({
                   customerId: customer.id,
                   category: cmpCategory,
                   title: cmpDesc.trim() || cmpCategory,

@@ -73,10 +73,10 @@ export const PlansAreasPage: React.FC = () => {
     );
   };
 
-  const handleCreatePlanSubmit = (e: React.FormEvent) => {
+  const handleCreatePlanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPlanError(null);
-    const res = createPlan({
+    const res = await createPlan({
       type: planType,
       name: planName,
       speedMbps: planType === 'internet' ? Number(planSpeed) : undefined,
@@ -92,19 +92,19 @@ export const PlansAreasPage: React.FC = () => {
     setPlanInfo('');
   };
 
-  const handleUpdatePriceSubmit = (e: React.FormEvent) => {
+  const handleUpdatePriceSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPlan) return;
     const price = Number(newPlanPrice);
     if (!Number.isFinite(price) || price <= 0) return;
-    updatePlanPrice(editingPlan.id, price);
+    await updatePlanPrice(editingPlan.id, price);
     setEditingPlan(null);
   };
 
-  const handleAddAreaSubmit = (e: React.FormEvent) => {
+  const handleAddAreaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAreaError(null);
-    const res = addArea(newAreaName);
+    const res = await addArea(newAreaName);
     if (!res.ok) {
       setAreaError(res.error || 'Unable to add area.');
       return;
@@ -112,10 +112,10 @@ export const PlansAreasPage: React.FC = () => {
     setNewAreaName('');
   };
 
-  const handleRenameSubmit = (e: React.FormEvent) => {
+  const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!renamingArea) return;
-    const res = renameArea(renamingArea.id, renameInput);
+    const res = await renameArea(renamingArea.id, renameInput);
     if (!res.ok) {
       setAreaError(res.error || 'Unable to rename area.');
       return;

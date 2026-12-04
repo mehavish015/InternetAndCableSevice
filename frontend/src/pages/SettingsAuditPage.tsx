@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { useAms } from '../context/AmsContext';
 import type { AuditEntry, UserRole } from '../types/ams';
@@ -7,9 +7,11 @@ import { downloadCSV, formatPhoneDisplay, getTodayISTDate } from '../utils/forma
 export const SettingsAuditPage: React.FC = () => {
   const {
     state,
+    backendMode,
     updateSettings,
     addStaffUser,
     resetStaffPassword,
+    changeOwnPassword,
     toggleStaffActive,
     unlockStaffUser,
     resetDemoData,
@@ -44,9 +46,27 @@ export const SettingsAuditPage: React.FC = () => {
   // Reset Demo Confirmation
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  // Change Own Password Form
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setBusinessName(state.settings.businessName);
+    setContactPhone(state.settings.contactPhone);
+    setDefaultDueDay(String(state.settings.defaultDueDay));
+    setOverdueThresholdDays(String(state.settings.overdueThresholdDays));
+    setComplaintSlaHours(String(state.settings.complaintSlaHours));
+    setUpiId(state.settings.upiId);
+    setBeforeDueTpl(state.settings.reminderTemplates.beforeDue);
+    setOnDueTpl(state.settings.reminderTemplates.onDue);
+    setOverdueTpl(state.settings.reminderTemplates.overdue);
+  }, [state.settings]);
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings({
+    await updateSettings({
       businessName: businessName.trim() || state.settings.businessName,
       contactPhone: contactPhone.trim() || state.settings.contactPhone,
       defaultDueDay: Math.min(28, Math.max(1, Number(defaultDueDay) || 10)),
@@ -61,10 +81,10 @@ export const SettingsAuditPage: React.FC = () => {
     });
   };
 
-  const handleAddStaffSubmit = (e: React.FormEvent) => {
+  const handleAddStaffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStaffError(null);
-    const res = addStaffUser({
+    const res = await addStaffUser({
       name: staffName,
       role: staffRole,
       phone: staffPhone,
@@ -81,11 +101,32 @@ export const SettingsAuditPage: React.FC = () => {
     setStaffEmail('');
   };
 
-  const handleResetPw = (userId: string, name: string) => {
-    const temp = resetStaffPassword(userId);
+  const handleResetPw = async (userId: string, name: string) => {
+    const temp = await resetStaffPassword(userId);
     if (temp) {
       setIssuedCredNotice({ name, tempPassword: temp });
     }
+  };
+
+  const handleChangeOwnPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    if (newPassword.length < 8) {
+      setPwError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError('New password and confirmation do not match.');
+      return;
+    }
+    const res = await changeOwnPassword(newPassword, currentPassword);
+    if (!res.ok) {
+      setPwError(res.error || 'Could not update password.');
+      return;
+    }
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
   };
 
   const auditUsers = useMemo(
@@ -131,11 +172,11 @@ export const SettingsAuditPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setResetConfirmOpen(true)}
+          onClick={() => (backendMode === 'live' ? void resetDemoData() : setResetConfirmOpen(true))}
           className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-error-container font-label text-label-lg"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
-          Reset Demo Data
+          {backendMode === 'live' ? 'Sync from Server' : 'Reset Demo Data'}
         </button>
       </div>
 
@@ -366,6 +407,55 @@ export const SettingsAuditPage: React.FC = () => {
               );
             })}
           </div>
+
+          <div className="border-t border-light-outline-variant pt-4 flex flex-col gap-3">
+            <h3 className="font-headline text-title-md text-light-on-surface">Change My Password</h3>
+            {pwError && (
+              <div role="alert" className="p-3 rounded-sm bg-light-error-container text-light-on-error-container text-body-sm">
+                {pwError}
+              </div>
+            )}
+            <form onSubmit={handleChangeOwnPassword} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Current Password</span>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="min-h-[40px] rounded-sm border border-light-outline-variant px-3 py-1.5 text-body-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">New Password (8+ chars)</span>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="min-h-[40px] rounded-sm border border-light-outline-variant px-3 py-1.5 text-body-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-sm">Confirm Password</span>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="min-h-[40px] rounded-sm border border-light-outline-variant px-3 py-1.5 text-body-sm"
+                />
+              </label>
+              <button
+                type="submit"
+                className="sm:col-span-3 min-h-[40px] px-4 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md w-fit"
+              >
+                Update My Password
+              </button>
+            </form>
+          </div>
         </section>
       </div>
 
@@ -559,7 +649,7 @@ export const SettingsAuditPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  resetDemoData();
+                  void resetDemoData();
                   setResetConfirmOpen(false);
                 }}
                 className="min-h-[44px] px-5 py-2 rounded-sm bg-light-error text-light-on-error font-label text-label-lg"

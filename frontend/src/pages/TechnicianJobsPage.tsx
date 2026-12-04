@@ -45,10 +45,10 @@ export const TechnicianJobsPage: React.FC = () => {
     });
   }, [myJobs, activeFilter]);
 
-  const handleResolveSubmit = (e: React.FormEvent) => {
+  const handleResolveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resolvingJob || !resolutionNote.trim()) return;
-    updateComplaintStatus(resolvingJob.id, 'Resolved', resolutionNote);
+    await updateComplaintStatus(resolvingJob.id, 'Resolved', resolutionNote);
     setResolvingJob(null);
     setResolutionNote('');
   };
@@ -90,7 +90,7 @@ export const TechnicianJobsPage: React.FC = () => {
             </span>
             <button
               type="button"
-              onClick={logout}
+              onClick={() => void logout()}
               aria-label="Sign out"
               className="w-10 h-10 rounded-sm flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low"
             >
