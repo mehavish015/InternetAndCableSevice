@@ -1,0 +1,22 @@
+# DEPLOYMENT
+
+- **Environment Variables:** Documented in `/backend/.env.example`:
+  - `NODE_ENV` (`development|test|production`)
+  - `PORT` (default `4000`)
+  - `MONGODB_URI` (replica-set URI, e.g. `mongodb://127.0.0.1:27017/amar_ams?replicaSet=rs0`)
+  - `JWT_ACCESS_SECRET` (min 32 chars)
+  - `JWT_REFRESH_SECRET` (min 32 chars)
+  - `JWT_ACCESS_TTL` (default `1h`)
+  - `SESSION_INACTIVITY_HOURS` (default `8`)
+  - `CORS_ORIGINS` (comma-separated origins, e.g. `http://localhost:3000`)
+  - `ENABLE_WORKER` (`true|false`)
+  - `LOG_LEVEL` (`info|debug|warn|error`)
+- **Commands (from `/backend`):**
+  - `npm install`
+  - `npm run dev` (runs API + worker with `tsx watch`)
+  - `npm run build` (`tsc`)
+  - `npm start` (`node dist/server.js`)
+  - `npm run seed` (seeds initial baseline dataset)
+  - `npm test` (runs Vitest suite against MongoDB replica set)
+- **Health Check:** `GET /api/v1/health` returns `200` when MongoDB is connected, `503` if disconnected.
+- **Backups:** Managed daily MongoDB snapshots (RPO 24h, RTO 8h).

@@ -1,0 +1,26 @@
+# REQUIREMENTS
+
+Derived from `public/assets/aistudio/New_Amar_Cable_and_Internet_Services_PRD_bd856131.pdf` and frontend `src/`.
+
+| ID | Description | Source | Priority | Backend Impact | Status |
+|---|---|---|---|---|---|
+| REQ-001 | Staff login with phone/email & password; generic error on failure; 8h inactivity session expiry; 5-attempt/15-min lockout; forced password change on temp password | FR-AUTH-01..04 | P0 | `users`, `refresh_sessions`, auth routes/service, rate limiter | Implemented |
+| REQ-002 | Role-based access control (Admin, Technician; Collector & Customer P1) enforced server-side with 403 logging | FR-AUTH-02, NFR-SEC-02 | P0 | Auth & RBAC middleware, scope filters, audit entry on denied | Implemented |
+| REQ-003 | Admin creates/deactivates/unlocks staff accounts and resets staff passwords (invalidating old password immediately) | FR-AUTH-05..06, FR-ADM-02 | P0 | Staff controller/service, password reset, active check | Implemented |
+| REQ-004 | Admin creates/edits/searches/filters/archives/restores customers with auto-generated `CUS-000xxx` IDs, 10-digit Indian phone validation, duplicate-phone confirmation, optimistic concurrency check, and Customer 360 aggregation | FR-CUST-01..06 | P0 | `customers` model/repo/service/routes, sequence counter, 360 endpoint | Implemented |
+| REQ-005 | Admin manages Area master list (add, rename cascading to linked records, block delete if in use) | FR-CUST-07 | P0 | `areas` model/repo/service/routes | Implemented |
+| REQ-006 | Customer interaction notes timeline | FR-CUST-08, Frontend | P1 | Embedded/linked notes on customer, 24h edit lock | Implemented |
+| REQ-007 | Admin creates plans (Internet/Cable, price > 0, unique name within type), edits price (future bills only + price history), deactivates plans | FR-PLAN-01..03 | P0 | `plans` model/repo/service/routes | Implemented |
+| REQ-008 | Manage connections per customer (multiple Internet/Cable lines, DEB add-on channels, status lifecycle Pending/Active/Suspended/Disconnected with mandatory reason on Suspend/Disconnect, plan change) | FR-CONN-01..04, Frontend | P0 | `connections` subdocuments/collection, status history, DEB channels | Implemented |
+| REQ-009 | Bulk draft bill generation for a cycle (idempotent, batched/async-capable, plan price snapshot, advance credit application, carried-forward snapshot), draft adjustment with reason, issue all drafts, void issued bill with reason (blocked if paidAmount > 0) | FR-BILL-01..06 | P0 | `bills` model/service/routes, `jobs` runner, counter | Implemented |
+| REQ-010 | Extend bill due date with mandatory reason; generate printable PDF bills & receipts | FR-BILL-08..09, FR-PAY-03 | P1 (P0 receipt PDF) | PDFKit service, due extension endpoint | Implemented |
+| REQ-011 | Record payment (Cash/UPI/Bank Transfer/Other, UTR required for UPI/Bank, idempotency + 2-min duplicate guard), atomic FIFO allocation to oldest unpaid bills + excess to customer credit, sequential gap-free receipt `RCP-YYYY-xxxxxx`, payment reversal with reason, daily collection summary | FR-PAY-01..06 | P0 | `payments` + `receipts` + MongoDB transaction + counter | Implemented |
+| REQ-012 | Dues list with aging buckets (0-10, 11-30, 31-60, 60+), area filter, sort, CSV export, exact reconciliation across dashboard/dues/Customer 360 | FR-DUE-01..02 | P0 | Dues aggregation service & CSV export endpoint | Implemented |
+| REQ-013 | Complaint logging (`CMP-xxxxxx`), technician assignment (no deactivated techs), status workflow (Open -> Assigned -> In Progress -> Resolved -> Closed; Reopen with reason), Technician scoped view (own tickets only, no financial data), SLA overdue calculation | FR-CMP-01..05, FR-TECH-01 | P0 | `complaints` model/service/routes, SLA check, tech scoping | Implemented |
+| REQ-014 | Owner dashboard metrics, monthly collection report (by month/area/mode, CSV export), 12-month trends & area efficiency | FR-RPT-01..04 | P0/P1 | Reports & analytics aggregation endpoints | Implemented |
+| REQ-015 | Business settings (name, address, prefixes, due day, overdue threshold, SLA hours, UPI ID, reminder templates), append-only Audit Log viewer with filters & export | FR-ADM-01, FR-ADM-03 | P0 | `settings` & `audit_entries` models/routes | Implemented |
+| REQ-016 | CSV customer + opening balance import with template download, row-level validation report, partial success, idempotent deduplication by phone+name | FR-DATA-01..02 | P0 | `import_batches` model, Multer upload, CSV parser & batch importer | Implemented |
+| REQ-017 | Click-to-send reminder templates & append-only reminder log | FR-NOTIF-01..02, Frontend | P1 | `reminder_logs` model, reminder dispatch service | Implemented |
+| REQ-018 | Collector area-scoped dues/payments & Cash handover reconciliation | FR-COL-01..03, FR-PAY-08 | P1 | Collector scope + `cash_handovers` model/routes | Implemented |
+| REQ-019 | Customer portal read-only endpoints + complaint submission + service requests | FR-PORT-01..04, FR-REQ-01..02 | P1 | `service_requests` + `customer` role scoping | Implemented |
+| REQ-020 | ASSUMPTION: Seed script loading `src/data/seedData.ts` baseline data + area baselines for parallel-run reconciliation | Frontend `seedData.ts` | P0 | `backend/src/scripts/seed.ts` | Implemented |

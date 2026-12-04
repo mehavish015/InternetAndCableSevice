@@ -1,20 +1,27 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# New Amar Cable & Internet Services — AMS
 
-# Run and deploy your AI Studio app
+Operations Management System (AMS) monorepo with separated frontend, backend, architecture/context documentation, and design references.
 
-This contains everything you need to run your app locally.
+## Project Structure
+- `frontend/` — React 19 + Vite 8 + Tailwind CSS 4 client application (proxies `/api` to backend port `4000`)
+- `backend/` — Node.js + Express + TypeScript + MongoDB modular-monolith REST API & async job worker
+- `docs/` — AI context documentation (`CONTEXT.md`, `MEMORY.md`, `API_CONTRACT.md`, `DATABASE.md`, `REQUIREMENTS.md`, `SECURITY.md`, etc.)
+- `design/` — UI HTML design references
 
-View your app in AI Studio: https://ai.studio/apps/c0182fc5-fbab-4592-9eb9-efc40322843d
+## Quick Start
 
-## Run Locally
+### 1. Backend (`/backend`)
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run seed
+npm run dev
+```
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+### 2. Frontend (`/frontend`)
+```bash
+cd frontend
+npm install
+npm run dev
+```
